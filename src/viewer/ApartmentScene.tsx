@@ -24,6 +24,10 @@ declare module 'react' {
 
 interface Props {
   model: ApartmentModel;
+  /** Optional world-space snapshot. The base model still owns the shared resource pool. */
+  presentation?: ApartmentModel;
+  /** Unit-sized geometry and material for a fully visible part, attached by R3F. */
+  detail?: (part: ModelPart) => ReactNode;
   options: ViewerOptions;
   meshes: ApartmentMesh[];
   caps?: THREE.Mesh[];
@@ -38,6 +42,7 @@ function PartMesh({
   resources,
   floor,
   hideFloorJoint,
+  detail,
 }: {
   part: ModelPart;
   originalIndex: number;
@@ -46,6 +51,7 @@ function PartMesh({
   resources: SceneResources;
   floor?: FloorPreviewResources;
   hideFloorJoint: boolean;
+  detail?: ReactNode;
 }) {
   const register = useCallback(
     (meshRef: ApartmentMesh | null) => {
@@ -76,6 +82,7 @@ function PartMesh({
     clipped && part.group === 'furniture' && part.pos[1] - part.size[1] / 2 >= cutHeight;
   return (
     <mesh
+      key={detail ? 'detail' : 'primitive'}
       ref={register}
       userData={part}
       name={part.name}
@@ -89,41 +96,50 @@ function PartMesh({
       visible={!hiddenWallFurniture && !hideFloorJoint}
       geometry={resources.geometries[part.shape]}
     >
-      {floor ? (
-        <primitive object={floor.material} attach="material" dispose={null} />
-      ) : (
-        <meshStandardMaterial
-          name={material.name}
-          color={material.color}
-          opacity={material.opacity}
-          roughness={material.roughness}
-          metalness={material.metalness}
-          map={material.map}
-          bumpMap={material.bumpMap}
-          bumpScale={material.bumpScale}
-          emissive={material.emissive}
-          emissiveIntensity={material.emissiveIntensity}
-          onBeforeCompile={surface?.onBeforeCompile ?? material.onBeforeCompile}
-          customProgramCacheKey={
-            surface?.customProgramCacheKey ?? material.customProgramCacheKey.bind(material)
-          }
-          envMapIntensity={PERFORMANCE_PROFILES[options.performanceProfile].environmentIntensity}
-          transparent={material.transparent}
-          depthWrite={material.depthWrite}
-          side={material.side}
-          clipShadows
-          clippingPlanes={clipped ? [resources.clippingPlane] : []}
-        />
-      )}
+      {detail ??
+        (floor ? (
+          <primitive object={floor.material} attach="material" dispose={null} />
+        ) : (
+          <meshStandardMaterial
+            name={material.name}
+            color={material.color}
+            opacity={material.opacity}
+            roughness={material.roughness}
+            metalness={material.metalness}
+            map={material.map}
+            bumpMap={material.bumpMap}
+            bumpScale={material.bumpScale}
+            emissive={material.emissive}
+            emissiveIntensity={material.emissiveIntensity}
+            onBeforeCompile={surface?.onBeforeCompile ?? material.onBeforeCompile}
+            customProgramCacheKey={
+              surface?.customProgramCacheKey ?? material.customProgramCacheKey.bind(material)
+            }
+            envMapIntensity={PERFORMANCE_PROFILES[options.performanceProfile].environmentIntensity}
+            transparent={material.transparent}
+            depthWrite={material.depthWrite}
+            side={material.side}
+            clipShadows
+            clippingPlanes={clipped ? [resources.clippingPlane] : []}
+          />
+        ))}
     </mesh>
   );
 }
 
-export function ApartmentScene({ model, options, meshes, caps, children }: Props) {
+export function ApartmentScene({
+  model,
+  presentation: snapshot,
+  detail,
+  options,
+  meshes,
+  caps,
+  children,
+}: Props) {
   const invalidate = useThree((state) => state.invalidate);
   const presentation = useMemo(
-    () => withKitchenHeight(model, options.kitchenHeight),
-    [model, options.kitchenHeight],
+    () => snapshot ?? withKitchenHeight(model, options.kitchenHeight),
+    [snapshot, model, options.kitchenHeight],
   );
   const surfaces = coveredFloorSurfaces(model);
   const floorEnabled = !!options.flooring && surfaces.size > 0;
@@ -207,7 +223,7 @@ export function ApartmentScene({ model, options, meshes, caps, children }: Props
       />
       <group ref={targetRef} position={[5, 0, 4]} />
       {options.furnitureVisible &&
-        model.parts
+        presentation.parts
           .filter(
             (part) =>
               part.mat === 'kitchen_light' &&
@@ -242,21 +258,22 @@ export function ApartmentScene({ model, options, meshes, caps, children }: Props
             <PartMesh
               key={index}
               part={presentation.parts[index]!}
+              detail={detail?.(presentation.parts[index]!)}
               originalIndex={index}
               options={options}
               meshes={meshes}
               resources={resources}
               floor={
                 floorResources &&
-                isCoveredFloor(model.parts[index]!, surfaces) &&
-                !isLegacyFloorJoint(model.parts[index]!)
+                isCoveredFloor(presentation.parts[index]!, surfaces) &&
+                !isLegacyFloorJoint(presentation.parts[index]!)
                   ? floorResources
                   : undefined
               }
               hideFloorJoint={
                 !!floorResources &&
-                isCoveredFloor(model.parts[index]!, surfaces) &&
-                isLegacyFloorJoint(model.parts[index]!)
+                isCoveredFloor(presentation.parts[index]!, surfaces) &&
+                isLegacyFloorJoint(presentation.parts[index]!)
               }
             />
           ))}

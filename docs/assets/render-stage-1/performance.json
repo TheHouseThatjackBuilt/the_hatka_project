@@ -1,0 +1,128 @@
+{
+  "browser": "159.0.8154.58",
+  "device": "headless Chrome",
+  "samples": {
+    "original": {
+      "firstDrawMs": 708.2,
+      "before": {
+        "sofa": [36, 36, 36, 36, 36, 36, 36, 36, 1320, 1320],
+        "calls": 660,
+        "triangles": 32832,
+        "textures": 3,
+        "geometries": 3,
+        "frame": 2,
+        "position": [3.5519517381864167, 15.857236221579939, 12.927313876239328],
+        "projection": [
+          0.13500238068009518, 0, 0, 0, 0, 0.18372134430341022, 0, 0, 0, 0, -0.02002002002002002, 0,
+          0, 0, -1.002002002002002, 1
+        ]
+      },
+      "aborted": false,
+      "durationMs": 15021.5,
+      "viewport": {
+        "width": 1120,
+        "height": 823,
+        "dpr": 1
+      },
+      "renderer": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5080 (0x00002C02) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "runs": [
+        {
+          "cpuMedianMs": 2.2999999821186066,
+          "cpuP95Ms": 2.699999988079071,
+          "frameMedianMs": 4.199999999999818,
+          "frameP95Ms": 4.300000000000182,
+          "frames": 721,
+          "calls": 660,
+          "triangles": 32832,
+          "textures": 3,
+          "idleRenderFrames": 0
+        },
+        {
+          "cpuMedianMs": 2.2999999821186066,
+          "cpuP95Ms": 2.699999988079071,
+          "frameMedianMs": 4.199999999998909,
+          "frameP95Ms": 4.299999999999272,
+          "frames": 721,
+          "calls": 660,
+          "triangles": 32832,
+          "textures": 3,
+          "idleRenderFrames": 0
+        },
+        {
+          "cpuMedianMs": 2.0999999940395355,
+          "cpuP95Ms": 2.5999999940395355,
+          "frameMedianMs": 4.199999999998909,
+          "frameP95Ms": 4.299999999999272,
+          "frames": 720,
+          "calls": 660,
+          "triangles": 32832,
+          "textures": 3,
+          "idleRenderFrames": 0
+        }
+      ]
+    },
+    "fabric": {
+      "firstDrawMs": 467.7,
+      "before": {
+        "sofa": [1296, 1296, 1296, 1296, 1296, 1296, 1296, 2304, 2304, 2304, 2304, 2304, 1296],
+        "calls": 663,
+        "triangles": 39152,
+        "textures": 3,
+        "geometries": 16,
+        "frame": 2,
+        "position": [3.5519517381864167, 15.857236221579939, 12.927313876239328],
+        "projection": [
+          0.13500238068009518, 0, 0, 0, 0, 0.18372134430341022, 0, 0, 0, 0, -0.02002002002002002, 0,
+          0, 0, -1.002002002002002, 1
+        ]
+      },
+      "aborted": false,
+      "durationMs": 15027.899999976158,
+      "viewport": {
+        "width": 1120,
+        "height": 823,
+        "dpr": 1
+      },
+      "renderer": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5080 (0x00002C02) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "runs": [
+        {
+          "cpuMedianMs": 2.300000011920929,
+          "cpuP95Ms": 2.7000000178813934,
+          "frameMedianMs": 4.199999999999818,
+          "frameP95Ms": 4.300000000000182,
+          "frames": 721,
+          "calls": 663,
+          "triangles": 39152,
+          "textures": 3,
+          "idleRenderFrames": 0
+        },
+        {
+          "cpuMedianMs": 2.2000000178813934,
+          "cpuP95Ms": 2.7000000178813934,
+          "frameMedianMs": 4.199999999998909,
+          "frameP95Ms": 4.299999999999272,
+          "frames": 721,
+          "calls": 663,
+          "triangles": 39152,
+          "textures": 3,
+          "idleRenderFrames": 0
+        },
+        {
+          "cpuMedianMs": 2.2999999821186066,
+          "cpuP95Ms": 2.699999988079071,
+          "frameMedianMs": 4.199999999998909,
+          "frameP95Ms": 4.299999999999272,
+          "frames": 721,
+          "calls": 663,
+          "triangles": 39152,
+          "textures": 3,
+          "idleRenderFrames": 0
+        }
+      ]
+    }
+  }
+}
