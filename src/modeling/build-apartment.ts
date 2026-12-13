@@ -15,6 +15,7 @@ import { buildMainBathroom } from './rooms/main-bathroom.ts';
 import { buildEnsuite } from './rooms/ensuite.ts';
 import { buildCloakroom } from './rooms/cloakroom.ts';
 import { buildBedroom } from './rooms/bedroom.ts';
+import { DEFAULT_KITCHEN_COUNTER_HEIGHT } from '../model/kitchen-types.ts';
 
 /** Pure model construction, shared by the Node CLI and future browser editing. */
 export function buildApartment(): ApartmentModel {
@@ -58,5 +59,6 @@ export function buildApartment(): ApartmentModel {
     ],
     measurements,
     flooring: createFlooring(),
+    kitchen: { version: 1, worktopHeight: DEFAULT_KITCHEN_COUNTER_HEIGHT },
   };
 }

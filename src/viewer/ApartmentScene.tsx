@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, useCallback, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useState, useCallback, useRef, useMemo, type ReactNode } from 'react';
 import { useThree, type ThreeElements } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { ApartmentModel, ModelPart } from '../model/types.ts';
@@ -6,6 +6,8 @@ import type { ApartmentMesh, ViewerOptions } from './types.ts';
 import { PERFORMANCE_PROFILES } from './performance.ts';
 import { createSceneResources, isClipped, type SceneResources } from './scene-resources.ts';
 import { effectiveCutHeight } from './cut-height.ts';
+import { withKitchenHeight } from '../model/kitchen-height.ts';
+import { kitchenSurfaceShader } from './kitchen-surface.ts';
 import {
   coveredFloorSurfaces,
   isCoveredFloor,
@@ -55,6 +57,18 @@ function PartMesh({
   const material = resources.materials[part.mat];
   if (!material) throw new Error(`Unknown model material: ${part.mat}`);
   const cutHeight = effectiveCutHeight(options.mode, options.cutHeight);
+  const ledHeight =
+    part.mat === 'green_tile' &&
+    part.name.startsWith('Kitchen backsplash') &&
+    (options.mode === 'full' ||
+      cutHeight >= Math.round((part.pos[1] + part.size[1] / 2) * 100000) / 100000 - 0.014)
+      ? Math.round((part.pos[1] + part.size[1] / 2) * 100000) / 100000
+      : undefined;
+  const surface = useMemo(() => {
+    if (part.mat === 'kitchen_wood') return kitchenSurfaceShader('wood');
+    if (part.mat === 'green_tile') return kitchenSurfaceShader('tile', part.tileSize, ledHeight);
+    return undefined;
+  }, [part.mat, part.tileSize?.[0], part.tileSize?.[1], ledHeight]);
   // Avoid clipping coplanar top faces: GPU precision otherwise produces stripes at 2.70 m.
   const clipped =
     isClipped(part, options.mode) && part.pos[1] + part.size[1] / 2 > cutHeight + 1e-7;
@@ -87,6 +101,12 @@ function PartMesh({
           map={material.map}
           bumpMap={material.bumpMap}
           bumpScale={material.bumpScale}
+          emissive={material.emissive}
+          emissiveIntensity={material.emissiveIntensity}
+          onBeforeCompile={surface?.onBeforeCompile ?? material.onBeforeCompile}
+          customProgramCacheKey={
+            surface?.customProgramCacheKey ?? material.customProgramCacheKey.bind(material)
+          }
           envMapIntensity={PERFORMANCE_PROFILES[options.performanceProfile].environmentIntensity}
           transparent={material.transparent}
           depthWrite={material.depthWrite}
@@ -101,6 +121,10 @@ function PartMesh({
 
 export function ApartmentScene({ model, options, meshes, caps, children }: Props) {
   const invalidate = useThree((state) => state.invalidate);
+  const presentation = useMemo(
+    () => withKitchenHeight(model, options.kitchenHeight),
+    [model, options.kitchenHeight],
+  );
   const surfaces = coveredFloorSurfaces(model);
   const floorEnabled = !!options.flooring && surfaces.size > 0;
   const [floor, setFloor] = useState<{
@@ -156,7 +180,7 @@ export function ApartmentScene({ model, options, meshes, caps, children }: Props
   const { resources } = allocated;
   const { shadowMapSize } = PERFORMANCE_PROFILES[options.performanceProfile];
   const groups = new Map<string, number[]>();
-  model.parts.forEach((part, index) => {
+  presentation.parts.forEach((part, index) => {
     const indices = groups.get(part.group) ?? [];
     indices.push(index);
     groups.set(part.group, indices);
@@ -182,6 +206,30 @@ export function ApartmentScene({ model, options, meshes, caps, children }: Props
         shadow-normalBias={0.025}
       />
       <group ref={targetRef} position={[5, 0, 4]} />
+      {options.furnitureVisible &&
+        model.parts
+          .filter(
+            (part) =>
+              part.mat === 'kitchen_light' &&
+              (options.mode === 'full' || part.pos[1] - part.size[1] / 2 < cutHeight),
+          )
+          .flatMap((strip) =>
+            Array.from({ length: 3 }, (_, index) => (
+              <pointLight
+                key={`${strip.name}-${index}`}
+                name={`kitchen-light-${index}`}
+                position={[
+                  strip.pos[0] + strip.size[0] * ((index + 0.5) / 3 - 0.5),
+                  strip.pos[1] - 0.025,
+                  strip.pos[2] - 0.08,
+                ]}
+                color="#ffd89a"
+                intensity={0.035}
+                distance={1.1}
+                decay={2}
+              />
+            )),
+          )}
       {Array.from(groups, ([groupName, indices]) => (
         <group
           key={groupName}
@@ -193,7 +241,7 @@ export function ApartmentScene({ model, options, meshes, caps, children }: Props
           {indices.map((index) => (
             <PartMesh
               key={index}
-              part={model.parts[index]!}
+              part={presentation.parts[index]!}
               originalIndex={index}
               options={options}
               meshes={meshes}
@@ -215,7 +263,7 @@ export function ApartmentScene({ model, options, meshes, caps, children }: Props
         </group>
       ))}
       <group name="cutCaps" visible={options.mode !== 'full'}>
-        {model.parts.map((part, index) => {
+        {presentation.parts.map((part, index) => {
           const bottom = part.pos[1] - part.size[1] / 2;
           const top = part.pos[1] + part.size[1] / 2;
           if (

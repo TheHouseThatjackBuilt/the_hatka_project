@@ -1,6 +1,7 @@
 import type { ApartmentModel, ModelMaterial, ModelPart, RoomLabel, Vector3Tuple } from './types.ts';
 import { isMeasurements } from './parse-measurements.ts';
 import { isFlooring } from './parse-flooring.ts';
+import { isKitchen } from './parse-kitchen.ts';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -38,6 +39,14 @@ function isPart(value: unknown): value is ModelPart {
       (typeof value.measurementId === 'string' && value.measurementId.trim().length > 0)) &&
     (value.floorSurfaceId === undefined ||
       (typeof value.floorSurfaceId === 'string' && value.floorSurfaceId.trim().length > 0)) &&
+    (value.kitchenHeightRule === undefined ||
+      (value.group === 'furniture' &&
+        ['base', 'lift', 'backsplash'].includes(String(value.kitchenHeightRule)))) &&
+    (value.tileSize === undefined ||
+      (value.shape === 'box' &&
+        Array.isArray(value.tileSize) &&
+        value.tileSize.length === 2 &&
+        value.tileSize.every((size) => isNumber(size) && size > 0))) &&
     isNumber(value.rot)
   );
 }
@@ -74,7 +83,10 @@ function isModel(value: unknown): value is ApartmentModel {
       : isMeasurements(value.measurements, value.parts)) &&
     (value.flooring === undefined
       ? value.parts.every((part: ModelPart) => part.floorSurfaceId === undefined)
-      : isFlooring(value.flooring, value.parts))
+      : isFlooring(value.flooring, value.parts)) &&
+    (value.kitchen === undefined
+      ? value.parts.every((part: ModelPart) => part.kitchenHeightRule === undefined)
+      : isKitchen(value.kitchen, value.parts))
   );
 }
 

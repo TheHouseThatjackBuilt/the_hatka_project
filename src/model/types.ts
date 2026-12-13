@@ -1,5 +1,6 @@
 import type { ModelMeasurements } from './measurement-types.ts';
 import type { ModelFlooring } from './flooring-types.ts';
+import type { KitchenHeightRule, ModelKitchen } from './kitchen-types.ts';
 
 export type Vector3Tuple = [number, number, number];
 export type ModelShape = 'box' | 'cylinder' | 'sphere';
@@ -18,6 +19,8 @@ export interface ModelPart {
   rot: number;
   measurementId?: string;
   floorSurfaceId?: string;
+  kitchenHeightRule?: KitchenHeightRule;
+  tileSize?: [number, number];
 }
 
 export interface ApartmentModel {
@@ -34,4 +37,5 @@ export interface ApartmentModel {
   labels: RoomLabel[];
   measurements?: ModelMeasurements;
   flooring?: ModelFlooring;
+  kitchen?: ModelKitchen;
 }

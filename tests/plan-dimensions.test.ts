@@ -109,7 +109,7 @@ test('furniture footprints and clearances match every audited printed dimension 
     [9435, item('Kitchen base 4').width],
     [9438, item('Kitchen corner return').width],
     [9442, item('Kitchen corner return').depth],
-    [9446, item('Kitchen return base').depth],
+    [9446, item('Kitchen appliance tower').depth],
     [9449, item('Refrigerator').depth],
     [9453, named('Bedroom desk').minX - item('Bedroom north storage').minX],
     [9458, named('Study south desktop').depth],

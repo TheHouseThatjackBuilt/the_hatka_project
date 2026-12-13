@@ -21,6 +21,7 @@ extend({
   MeshStandardMaterial: THREE.MeshStandardMaterial,
   HemisphereLight: THREE.HemisphereLight,
   DirectionalLight: THREE.DirectionalLight,
+  PointLight: THREE.PointLight,
   PlaneGeometry: THREE.PlaneGeometry,
   MeshBasicMaterial: THREE.MeshBasicMaterial,
 });
@@ -220,7 +221,7 @@ export function createViewer(
             {profile.contactShadows && options.furnitureVisible && (
               <ContactShadows
                 meshes={meshes}
-                revision={`${options.mode}:${effectiveCutHeight(options.mode, options.cutHeight)}`}
+                revision={`${options.mode}:${effectiveCutHeight(options.mode, options.cutHeight)}:${options.kitchenHeight}`}
               />
             )}
             <ViewerFrame
