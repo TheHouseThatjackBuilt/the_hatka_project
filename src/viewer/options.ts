@@ -1,5 +1,6 @@
 import type { ViewerOptions, ViewMode } from './types.ts';
 import { DEFAULT_CUT_HEIGHT } from './cut-height.ts';
+import { DEFAULT_KITCHEN_COUNTER_HEIGHT } from '../model/kitchen-types.ts';
 export { MIN_CUT_HEIGHT, MAX_CUT_HEIGHT, CUT_HEIGHT_STEP, formatCutHeight } from './cut-height.ts';
 
 export const DEFAULT_VIEWER_OPTIONS: ViewerOptions = {
@@ -10,6 +11,7 @@ export const DEFAULT_VIEWER_OPTIONS: ViewerOptions = {
   labelsVisible: true,
   panMode: false,
   measurementTool: 'off',
+  kitchenHeight: DEFAULT_KITCHEN_COUNTER_HEIGHT,
 };
 
 export const VIEW_MODES: { value: ViewMode; label: string }[] = [

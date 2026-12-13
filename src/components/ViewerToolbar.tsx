@@ -4,6 +4,7 @@ import { SegmentedControl } from './ui/SegmentedControl.tsx';
 import { Select } from './ui/Select.tsx';
 import { Toggle } from './ui/Toggle.tsx';
 import { FloorControls } from './FloorControls.tsx';
+import { KitchenControls } from './KitchenControls.tsx';
 import { FLOOR_COMPARISON_FORMATS } from '../viewer/flooring-options.ts';
 import {
   MAX_CUT_HEIGHT,
@@ -116,6 +117,13 @@ export function ViewerToolbar({
             formats={FLOOR_COMPARISON_FORMATS}
             disabled={disabled}
             onChange={(flooring) => onChange({ ...options, flooring })}
+          />
+        )}
+        {options.kitchenHeight !== undefined && (
+          <KitchenControls
+            height={options.kitchenHeight}
+            disabled={disabled}
+            onChange={(kitchenHeight) => onChange({ ...options, kitchenHeight })}
           />
         )}
       </FloatingPanel>

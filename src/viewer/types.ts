@@ -3,6 +3,7 @@ import type { ModelPart } from '../model/types.ts';
 import type { MeasurementCommand, MeasurementTool } from './measurement-types.ts';
 import type { PerformanceProfile } from './performance.ts';
 import type { FloorSelection } from './flooring-options.ts';
+import type { KitchenCounterHeight } from '../model/kitchen-types.ts';
 
 export type ViewMode = 'cut' | 'full' | 'top';
 export type ViewerStatus = 'loading' | 'ready' | 'error';
@@ -16,6 +17,7 @@ export interface ViewerOptions {
   panMode: boolean;
   measurementTool: MeasurementTool;
   flooring?: FloorSelection;
+  kitchenHeight?: KitchenCounterHeight;
 }
 
 export interface ViewerHandle {

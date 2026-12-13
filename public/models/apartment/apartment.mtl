@@ -107,3 +107,33 @@ newmtl door_glass
 Kd 0.8471 0.8314 0.7843
 d 0.380
 Ns 30
+
+newmtl kitchen_wood
+Kd 0.7686 0.6431 0.4863
+d 1.000
+Ns 30
+
+newmtl kitchen_upper
+Kd 0.9333 0.9137 0.8627
+d 1.000
+Ns 30
+
+newmtl kitchen_stone
+Kd 0.8745 0.8471 0.7686
+d 1.000
+Ns 30
+
+newmtl kitchen_metal
+Kd 0.6588 0.6706 0.6471
+d 1.000
+Ns 30
+
+newmtl green_tile
+Kd 0.3961 0.4078 0.2235
+d 1.000
+Ns 30
+
+newmtl kitchen_light
+Kd 1.0000 0.8627 0.6039
+d 1.000
+Ns 30

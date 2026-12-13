@@ -117,6 +117,36 @@
       "Patterned door glass · visual approximation",
       "#d8d4c8",
       0.38
+    ],
+    "kitchen_wood": [
+      "Kitchen oak · render approximation",
+      "#c4a47c",
+      1
+    ],
+    "kitchen_upper": [
+      "Warm ivory kitchen fronts",
+      "#eee9dc",
+      1
+    ],
+    "kitchen_stone": [
+      "Light kitchen worktop",
+      "#dfd8c4",
+      1
+    ],
+    "kitchen_metal": [
+      "Kitchen metal hardware",
+      "#a8aba5",
+      1
+    ],
+    "green_tile": [
+      "Shared olive glazed tile · render approximation",
+      "#656839",
+      1
+    ],
+    "kitchen_light": [
+      "Warm under-cabinet strip",
+      "#ffdc9a",
+      1
     ]
   },
   "parts": [
@@ -7658,53 +7688,74 @@
       "shape": "box",
       "pos": [
         3.685,
-        0.43,
-        2.815
+        0.5075,
+        2.813
       ],
       "size": [
         0.6,
-        0.86,
-        0.706
+        0.815,
+        0.71
       ],
-      "mat": "oak_light",
+      "mat": "kitchen_wood",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "base",
       "measurementId": "kitchen-base-1"
     },
     {
-      "name": "Kitchen base 1 dishwasher / door 1",
+      "name": "Kitchen base 1 dishwasher / door",
       "shape": "box",
       "pos": [
         3.685,
-        0.43,
-        2.453
+        0.5085,
+        2.449
       ],
       "size": [
-        0.57,
-        0.81,
+        0.594,
+        0.807,
         0.018
       ],
-      "mat": "white",
+      "mat": "kitchen_wood",
+      "group": "furniture",
+      "rot": 0,
+      "kitchenHeightRule": "base",
+      "measurementId": "kitchen-base-1"
+    },
+    {
+      "name": "Kitchen base 1 dishwasher / plinth",
+      "shape": "box",
+      "pos": [
+        3.685,
+        0.05,
+        2.8305
+      ],
+      "size": [
+        0.6,
+        0.1,
+        0.675
+      ],
+      "mat": "kitchen_wood",
       "group": "furniture",
       "rot": 0,
       "measurementId": "kitchen-base-1"
     },
     {
-      "name": "Kitchen base 1 dishwasher / pull 1",
-      "shape": "box",
+      "name": "Kitchen base 1 dishwasher / knob",
+      "shape": "sphere",
       "pos": [
-        3.9175,
-        0.5028,
-        2.431
+        3.925,
+        0.879,
+        2.43
       ],
       "size": [
-        0.015,
-        0.18,
-        0.026
+        0.018,
+        0.018,
+        0.024
       ],
-      "mat": "dark",
+      "mat": "kitchen_metal",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "lift",
       "measurementId": "kitchen-base-1"
     },
     {
@@ -7712,53 +7763,74 @@
       "shape": "box",
       "pos": [
         4.285,
-        0.43,
-        2.815
+        0.5075,
+        2.813
       ],
       "size": [
         0.6,
-        0.86,
-        0.706
+        0.815,
+        0.71
       ],
-      "mat": "oak_light",
+      "mat": "kitchen_wood",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "base",
       "measurementId": "kitchen-base-2"
     },
     {
-      "name": "Kitchen base 2 / door 1",
+      "name": "Kitchen base 2 / door",
       "shape": "box",
       "pos": [
         4.285,
-        0.43,
-        2.453
+        0.5085,
+        2.449
       ],
       "size": [
-        0.57,
-        0.81,
+        0.594,
+        0.807,
         0.018
       ],
-      "mat": "white",
+      "mat": "kitchen_wood",
+      "group": "furniture",
+      "rot": 0,
+      "kitchenHeightRule": "base",
+      "measurementId": "kitchen-base-2"
+    },
+    {
+      "name": "Kitchen base 2 / plinth",
+      "shape": "box",
+      "pos": [
+        4.285,
+        0.05,
+        2.8305
+      ],
+      "size": [
+        0.6,
+        0.1,
+        0.675
+      ],
+      "mat": "kitchen_wood",
       "group": "furniture",
       "rot": 0,
       "measurementId": "kitchen-base-2"
     },
     {
-      "name": "Kitchen base 2 / pull 1",
-      "shape": "box",
+      "name": "Kitchen base 2 / knob",
+      "shape": "sphere",
       "pos": [
-        4.5175,
-        0.5028,
-        2.431
+        4.525,
+        0.879,
+        2.43
       ],
       "size": [
-        0.015,
-        0.18,
-        0.026
+        0.018,
+        0.018,
+        0.024
       ],
-      "mat": "dark",
+      "mat": "kitchen_metal",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "lift",
       "measurementId": "kitchen-base-2"
     },
     {
@@ -7766,53 +7838,74 @@
       "shape": "box",
       "pos": [
         4.885,
-        0.43,
-        2.815
+        0.5075,
+        2.813
       ],
       "size": [
         0.6,
-        0.86,
-        0.706
+        0.815,
+        0.71
       ],
-      "mat": "oak_light",
+      "mat": "kitchen_wood",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "base",
       "measurementId": "kitchen-base-3"
     },
     {
-      "name": "Kitchen base 3 / door 1",
+      "name": "Kitchen base 3 / door",
       "shape": "box",
       "pos": [
         4.885,
-        0.43,
-        2.453
+        0.5085,
+        2.449
       ],
       "size": [
-        0.57,
-        0.81,
+        0.594,
+        0.807,
         0.018
       ],
-      "mat": "white",
+      "mat": "kitchen_wood",
+      "group": "furniture",
+      "rot": 0,
+      "kitchenHeightRule": "base",
+      "measurementId": "kitchen-base-3"
+    },
+    {
+      "name": "Kitchen base 3 / plinth",
+      "shape": "box",
+      "pos": [
+        4.885,
+        0.05,
+        2.8305
+      ],
+      "size": [
+        0.6,
+        0.1,
+        0.675
+      ],
+      "mat": "kitchen_wood",
       "group": "furniture",
       "rot": 0,
       "measurementId": "kitchen-base-3"
     },
     {
-      "name": "Kitchen base 3 / pull 1",
-      "shape": "box",
+      "name": "Kitchen base 3 / knob",
+      "shape": "sphere",
       "pos": [
-        5.1175,
-        0.5028,
-        2.431
+        5.125,
+        0.879,
+        2.43
       ],
       "size": [
-        0.015,
-        0.18,
-        0.026
+        0.018,
+        0.018,
+        0.024
       ],
-      "mat": "dark",
+      "mat": "kitchen_metal",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "lift",
       "measurementId": "kitchen-base-3"
     },
     {
@@ -7820,61 +7913,157 @@
       "shape": "box",
       "pos": [
         5.522,
-        0.43,
-        2.815
+        0.5075,
+        2.813
       ],
       "size": [
         0.674,
-        0.86,
-        0.706
+        0.815,
+        0.71
       ],
-      "mat": "oak_light",
+      "mat": "kitchen_wood",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "base",
       "measurementId": "kitchen-base-4"
     },
     {
-      "name": "Kitchen base 4 / door 1",
+      "name": "Kitchen base 4 / door",
       "shape": "box",
       "pos": [
         5.522,
-        0.43,
-        2.453
+        0.5085,
+        2.449
       ],
       "size": [
-        0.644,
-        0.81,
+        0.668,
+        0.807,
         0.018
       ],
-      "mat": "white",
+      "mat": "kitchen_wood",
+      "group": "furniture",
+      "rot": 0,
+      "kitchenHeightRule": "base",
+      "measurementId": "kitchen-base-4"
+    },
+    {
+      "name": "Kitchen base 4 / plinth",
+      "shape": "box",
+      "pos": [
+        5.522,
+        0.05,
+        2.8305
+      ],
+      "size": [
+        0.674,
+        0.1,
+        0.675
+      ],
+      "mat": "kitchen_wood",
       "group": "furniture",
       "rot": 0,
       "measurementId": "kitchen-base-4"
     },
     {
-      "name": "Kitchen base 4 / pull 1",
-      "shape": "box",
+      "name": "Kitchen base 4 / knob",
+      "shape": "sphere",
       "pos": [
-        5.7915,
-        0.5028,
-        2.431
+        5.799,
+        0.879,
+        2.43
       ],
       "size": [
-        0.015,
-        0.18,
-        0.026
+        0.018,
+        0.018,
+        0.024
       ],
-      "mat": "dark",
+      "mat": "kitchen_metal",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "lift",
       "measurementId": "kitchen-base-4"
+    },
+    {
+      "name": "Kitchen corner return",
+      "shape": "box",
+      "pos": [
+        6.239,
+        0.5075,
+        2.808
+      ],
+      "size": [
+        0.68,
+        0.815,
+        0.72
+      ],
+      "mat": "kitchen_wood",
+      "group": "furniture",
+      "rot": 0,
+      "kitchenHeightRule": "base",
+      "measurementId": "kitchen-corner"
+    },
+    {
+      "name": "Kitchen corner return / door",
+      "shape": "box",
+      "pos": [
+        5.89,
+        0.5085,
+        2.808
+      ],
+      "size": [
+        0.018,
+        0.807,
+        0.714
+      ],
+      "mat": "kitchen_wood",
+      "group": "furniture",
+      "rot": 0,
+      "kitchenHeightRule": "base",
+      "measurementId": "kitchen-corner"
+    },
+    {
+      "name": "Kitchen corner return / plinth",
+      "shape": "box",
+      "pos": [
+        6.2565,
+        0.05,
+        2.808
+      ],
+      "size": [
+        0.645,
+        0.1,
+        0.72
+      ],
+      "mat": "kitchen_wood",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-corner"
+    },
+    {
+      "name": "Kitchen corner return / knob",
+      "shape": "sphere",
+      "pos": [
+        5.871,
+        0.879,
+        3.108
+      ],
+      "size": [
+        0.024,
+        0.018,
+        0.018
+      ],
+      "mat": "kitchen_metal",
+      "group": "furniture",
+      "rot": 0,
+      "kitchenHeightRule": "lift",
+      "measurementId": "kitchen-corner"
     },
     {
       "name": "Kitchen worktop 2474 x 750",
       "shape": "box",
       "pos": [
         4.622,
-        0.8775,
+        0.9325,
         2.793
       ],
       "size": [
@@ -7882,27 +8071,105 @@
         0.035,
         0.75
       ],
-      "mat": "stone",
+      "mat": "kitchen_stone",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "lift",
       "measurementId": "kitchen-worktop"
     },
     {
-      "name": "Kitchen sink outline",
+      "name": "Kitchen return worktop",
+      "shape": "box",
+      "pos": [
+        6.219,
+        0.9325,
+        2.808
+      ],
+      "size": [
+        0.72,
+        0.035,
+        0.72
+      ],
+      "mat": "kitchen_stone",
+      "group": "furniture",
+      "rot": 0,
+      "kitchenHeightRule": "lift",
+      "measurementId": "kitchen-return-top"
+    },
+    {
+      "name": "Kitchen sink outline rail",
       "shape": "box",
       "pos": [
         4.285,
-        0.908,
-        2.706
+        0.953,
+        2.464
       ],
       "size": [
         0.6,
-        0.018,
-        0.5
+        0.006,
+        0.016
       ],
-      "mat": "dark",
+      "mat": "kitchen_metal",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "lift",
+      "measurementId": "kitchen-sink"
+    },
+    {
+      "name": "Kitchen sink outline rail",
+      "shape": "box",
+      "pos": [
+        4.285,
+        0.953,
+        2.948
+      ],
+      "size": [
+        0.6,
+        0.006,
+        0.016
+      ],
+      "mat": "kitchen_metal",
+      "group": "furniture",
+      "rot": 0,
+      "kitchenHeightRule": "lift",
+      "measurementId": "kitchen-sink"
+    },
+    {
+      "name": "Kitchen sink outline stile",
+      "shape": "box",
+      "pos": [
+        3.993,
+        0.953,
+        2.706
+      ],
+      "size": [
+        0.016,
+        0.006,
+        0.468
+      ],
+      "mat": "kitchen_metal",
+      "group": "furniture",
+      "rot": 0,
+      "kitchenHeightRule": "lift",
+      "measurementId": "kitchen-sink"
+    },
+    {
+      "name": "Kitchen sink outline stile",
+      "shape": "box",
+      "pos": [
+        4.577,
+        0.953,
+        2.706
+      ],
+      "size": [
+        0.016,
+        0.006,
+        0.468
+      ],
+      "mat": "kitchen_metal",
+      "group": "furniture",
+      "rot": 0,
+      "kitchenHeightRule": "lift",
       "measurementId": "kitchen-sink"
     },
     {
@@ -7910,17 +8177,18 @@
       "shape": "box",
       "pos": [
         4.285,
-        0.912,
+        0.952,
         2.706
       ],
       "size": [
-        0.52,
-        0.02,
-        0.42
+        0.568,
+        0.004,
+        0.468
       ],
-      "mat": "tile",
+      "mat": "black",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "lift",
       "measurementId": "kitchen-sink"
     },
     {
@@ -7928,7 +8196,7 @@
       "shape": "cylinder",
       "pos": [
         4.285,
-        1.025,
+        1.075,
         3.035
       ],
       "size": [
@@ -7936,9 +8204,10 @@
         0.25,
         0.03
       ],
-      "mat": "dark",
+      "mat": "kitchen_metal",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "lift",
       "measurementId": "kitchen-mixer"
     },
     {
@@ -7946,7 +8215,7 @@
       "shape": "box",
       "pos": [
         4.285,
-        1.141,
+        1.191,
         2.96
       ],
       "size": [
@@ -7954,9 +8223,10 @@
         0.022,
         0.16
       ],
-      "mat": "dark",
+      "mat": "kitchen_metal",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "lift",
       "measurementId": "kitchen-mixer"
     },
     {
@@ -7964,17 +8234,18 @@
       "shape": "box",
       "pos": [
         5.529,
-        0.911,
+        0.954,
         2.732
       ],
       "size": [
         0.58,
-        0.022,
+        0.008,
         0.49
       ],
       "mat": "black",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "lift",
       "measurementId": "hob"
     },
     {
@@ -7982,17 +8253,18 @@
       "shape": "cylinder",
       "pos": [
         5.38,
-        0.927,
+        0.959,
         2.625
       ],
       "size": [
         0.17,
-        0.006,
+        0.002,
         0.17
       ],
       "mat": "dark",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "lift",
       "measurementId": "hob"
     },
     {
@@ -8000,17 +8272,18 @@
       "shape": "cylinder",
       "pos": [
         5.67,
-        0.927,
+        0.959,
         2.625
       ],
       "size": [
         0.13,
-        0.006,
+        0.002,
         0.13
       ],
       "mat": "dark",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "lift",
       "measurementId": "hob"
     },
     {
@@ -8018,17 +8291,18 @@
       "shape": "cylinder",
       "pos": [
         5.38,
-        0.927,
+        0.959,
         2.835
       ],
       "size": [
         0.13,
-        0.006,
+        0.002,
         0.13
       ],
       "mat": "dark",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "lift",
       "measurementId": "hob"
     },
     {
@@ -8036,123 +8310,52 @@
       "shape": "cylinder",
       "pos": [
         5.67,
-        0.927,
+        0.959,
         2.835
       ],
       "size": [
         0.17,
-        0.006,
+        0.002,
         0.17
       ],
       "mat": "dark",
       "group": "furniture",
       "rot": 0,
+      "kitchenHeightRule": "lift",
       "measurementId": "hob"
     },
     {
-      "name": "Kitchen corner return",
+      "name": "Refrigerator 720 x 700 carcass",
       "shape": "box",
       "pos": [
-        6.228,
-        0.43,
-        2.808
-      ],
-      "size": [
-        0.702,
-        0.86,
-        0.72
-      ],
-      "mat": "oak_light",
-      "group": "furniture",
-      "rot": 0,
-      "measurementId": "kitchen-corner"
-    },
-    {
-      "name": "Kitchen corner return / door 1",
-      "shape": "box",
-      "pos": [
-        5.868,
-        0.43,
-        2.808
-      ],
-      "size": [
-        0.018,
-        0.81,
-        0.69
-      ],
-      "mat": "white",
-      "group": "furniture",
-      "rot": 0,
-      "measurementId": "kitchen-corner"
-    },
-    {
-      "name": "Kitchen return base 600",
-      "shape": "box",
-      "pos": [
-        6.228,
-        0.43,
-        2.148
-      ],
-      "size": [
-        0.702,
-        0.86,
-        0.6
-      ],
-      "mat": "oak_light",
-      "group": "furniture",
-      "rot": 0,
-      "measurementId": "kitchen-return"
-    },
-    {
-      "name": "Kitchen return base 600 / door 1",
-      "shape": "box",
-      "pos": [
-        5.868,
-        0.43,
-        2.148
-      ],
-      "size": [
-        0.018,
-        0.81,
-        0.57
-      ],
-      "mat": "white",
-      "group": "furniture",
-      "rot": 0,
-      "measurementId": "kitchen-return"
-    },
-    {
-      "name": "Kitchen return worktop",
-      "shape": "box",
-      "pos": [
-        6.219,
-        0.8775,
-        2.508
-      ],
-      "size": [
-        0.72,
-        0.035,
-        1.32
-      ],
-      "mat": "stone",
-      "group": "furniture",
-      "rot": 0,
-      "measurementId": "kitchen-return-top"
-    },
-    {
-      "name": "Refrigerator 720 x 700",
-      "shape": "box",
-      "pos": [
-        6.228,
-        1.1,
+        6.239,
+        1.35,
         1.498
       ],
       "size": [
-        0.702,
-        2.2,
+        0.68,
+        2.5,
         0.7
       ],
-      "mat": "white",
+      "mat": "kitchen_wood",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "fridge"
+    },
+    {
+      "name": "Refrigerator 720 x 700 / plinth",
+      "shape": "box",
+      "pos": [
+        6.2565,
+        0.05,
+        1.498
+      ],
+      "size": [
+        0.645,
+        0.1,
+        0.7
+      ],
+      "mat": "kitchen_wood",
       "group": "furniture",
       "rot": 0,
       "measurementId": "fridge"
@@ -8161,70 +8364,322 @@
       "name": "Refrigerator 720 x 700 / door 1",
       "shape": "box",
       "pos": [
-        5.868,
-        1.1,
+        5.89,
+        0.5075,
         1.498
       ],
       "size": [
         0.018,
-        2.15,
-        0.67
+        0.805,
+        0.694
       ],
-      "mat": "white",
+      "mat": "kitchen_wood",
       "group": "furniture",
       "rot": 0,
       "measurementId": "fridge"
     },
     {
+      "name": "Refrigerator 720 x 700 / door 2",
+      "shape": "box",
+      "pos": [
+        5.89,
+        1.7575,
+        1.498
+      ],
+      "size": [
+        0.018,
+        1.645,
+        0.694
+      ],
+      "mat": "kitchen_wood",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "fridge"
+    },
+    {
+      "name": "Kitchen appliance tower carcass",
+      "shape": "box",
+      "pos": [
+        6.239,
+        1.35,
+        2.148
+      ],
+      "size": [
+        0.68,
+        2.5,
+        0.6
+      ],
+      "mat": "kitchen_wood",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-return"
+    },
+    {
+      "name": "Kitchen appliance tower / plinth",
+      "shape": "box",
+      "pos": [
+        6.2565,
+        0.05,
+        2.148
+      ],
+      "size": [
+        0.645,
+        0.1,
+        0.6
+      ],
+      "mat": "kitchen_wood",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-return"
+    },
+    {
+      "name": "Kitchen appliance tower / door 1",
+      "shape": "box",
+      "pos": [
+        5.89,
+        0.345,
+        2.148
+      ],
+      "size": [
+        0.018,
+        0.48,
+        0.594
+      ],
+      "mat": "kitchen_wood",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-return"
+    },
+    {
+      "name": "Kitchen appliance tower / door 2",
+      "shape": "box",
+      "pos": [
+        5.89,
+        2.11,
+        2.148
+      ],
+      "size": [
+        0.018,
+        0.95,
+        0.594
+      ],
+      "mat": "kitchen_wood",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-return"
+    },
+    {
+      "name": "Refrigerator 720 x 700 / pull",
+      "shape": "box",
+      "pos": [
+        5.87,
+        0.47,
+        1.801
+      ],
+      "size": [
+        0.022,
+        0.24,
+        0.016
+      ],
+      "mat": "kitchen_metal",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "fridge"
+    },
+    {
+      "name": "Refrigerator 720 x 700 / pull",
+      "shape": "box",
+      "pos": [
+        5.87,
+        1.23,
+        1.801
+      ],
+      "size": [
+        0.022,
+        0.34,
+        0.016
+      ],
+      "mat": "kitchen_metal",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "fridge"
+    },
+    {
+      "name": "Kitchen appliance tower / oven",
+      "shape": "box",
+      "pos": [
+        5.887,
+        0.9,
+        2.148
+      ],
+      "size": [
+        0.024,
+        0.6,
+        0.56
+      ],
+      "mat": "black",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-return"
+    },
+    {
+      "name": "Kitchen appliance tower / oven window",
+      "shape": "box",
+      "pos": [
+        5.8725,
+        0.885,
+        2.148
+      ],
+      "size": [
+        0.003,
+        0.48,
+        0.49
+      ],
+      "mat": "glass",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-return"
+    },
+    {
+      "name": "Kitchen appliance tower / oven handle",
+      "shape": "box",
+      "pos": [
+        5.87,
+        1.128,
+        2.148
+      ],
+      "size": [
+        0.022,
+        0.016,
+        0.46
+      ],
+      "mat": "kitchen_metal",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-return"
+    },
+    {
+      "name": "Kitchen appliance tower / microwave",
+      "shape": "box",
+      "pos": [
+        5.887,
+        1.42,
+        2.148
+      ],
+      "size": [
+        0.024,
+        0.4,
+        0.56
+      ],
+      "mat": "black",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-return"
+    },
+    {
+      "name": "Kitchen appliance tower / microwave window",
+      "shape": "box",
+      "pos": [
+        5.8725,
+        1.405,
+        2.148
+      ],
+      "size": [
+        0.003,
+        0.28,
+        0.49
+      ],
+      "mat": "glass",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-return"
+    },
+    {
+      "name": "Kitchen appliance tower / microwave handle",
+      "shape": "box",
+      "pos": [
+        5.87,
+        1.548,
+        2.148
+      ],
+      "size": [
+        0.022,
+        0.016,
+        0.46
+      ],
+      "mat": "kitchen_metal",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-return"
+    },
+    {
+      "name": "Kitchen appliance tower / oven rack",
+      "shape": "box",
+      "pos": [
+        5.8705,
+        0.762,
+        2.148
+      ],
+      "size": [
+        0.003,
+        0.004,
+        0.43
+      ],
+      "mat": "kitchen_metal",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-return"
+    },
+    {
+      "name": "Kitchen appliance tower / oven rack",
+      "shape": "box",
+      "pos": [
+        5.8705,
+        0.862,
+        2.148
+      ],
+      "size": [
+        0.003,
+        0.004,
+        0.43
+      ],
+      "mat": "kitchen_metal",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-return"
+    },
+    {
       "name": "Kitchen wall cabinet 1",
       "shape": "box",
       "pos": [
-        4.323,
-        2.175,
-        2.986
+        3.685,
+        2.075,
+        2.978
       ],
       "size": [
         0.6,
-        0.85,
-        0.354
+        1.05,
+        0.38
       ],
-      "mat": "white",
+      "mat": "kitchen_upper",
       "group": "furniture",
       "rot": 0,
       "measurementId": "kitchen-upper-1"
     },
     {
-      "name": "Kitchen wall cabinet 1 / door 1",
+      "name": "Kitchen wall cabinet 1 / door",
       "shape": "box",
       "pos": [
-        4.323,
-        2.175,
-        2.8
+        3.685,
+        2.075,
+        2.779
       ],
       "size": [
-        0.57,
-        0.8,
+        0.594,
+        1.044,
         0.018
       ],
-      "mat": "white",
-      "group": "furniture",
-      "rot": 0,
-      "measurementId": "kitchen-upper-1"
-    },
-    {
-      "name": "Kitchen wall cabinet 1 / pull 1",
-      "shape": "box",
-      "pos": [
-        4.5555,
-        2.248,
-        2.778
-      ],
-      "size": [
-        0.015,
-        0.18,
-        0.026
-      ],
-      "mat": "dark",
+      "mat": "kitchen_upper",
       "group": "furniture",
       "rot": 0,
       "measurementId": "kitchen-upper-1"
@@ -8233,52 +8688,34 @@
       "name": "Kitchen wall cabinet 2",
       "shape": "box",
       "pos": [
-        4.923,
-        2.175,
-        2.986
+        4.285,
+        2.075,
+        2.978
       ],
       "size": [
         0.6,
-        0.85,
-        0.354
+        1.05,
+        0.38
       ],
-      "mat": "white",
+      "mat": "kitchen_upper",
       "group": "furniture",
       "rot": 0,
       "measurementId": "kitchen-upper-2"
     },
     {
-      "name": "Kitchen wall cabinet 2 / door 1",
+      "name": "Kitchen wall cabinet 2 / door",
       "shape": "box",
       "pos": [
-        4.923,
-        2.175,
-        2.8
+        4.285,
+        2.075,
+        2.779
       ],
       "size": [
-        0.57,
-        0.8,
+        0.594,
+        1.044,
         0.018
       ],
-      "mat": "white",
-      "group": "furniture",
-      "rot": 0,
-      "measurementId": "kitchen-upper-2"
-    },
-    {
-      "name": "Kitchen wall cabinet 2 / pull 1",
-      "shape": "box",
-      "pos": [
-        5.1555,
-        2.248,
-        2.778
-      ],
-      "size": [
-        0.015,
-        0.18,
-        0.026
-      ],
-      "mat": "dark",
+      "mat": "kitchen_upper",
       "group": "furniture",
       "rot": 0,
       "measurementId": "kitchen-upper-2"
@@ -8287,55 +8724,173 @@
       "name": "Kitchen wall cabinet 3",
       "shape": "box",
       "pos": [
-        5.523,
-        2.175,
-        2.986
+        4.885,
+        2.075,
+        2.978
       ],
       "size": [
         0.6,
-        0.85,
-        0.354
+        1.05,
+        0.38
       ],
-      "mat": "white",
+      "mat": "kitchen_upper",
       "group": "furniture",
       "rot": 0,
       "measurementId": "kitchen-upper-3"
     },
     {
-      "name": "Kitchen wall cabinet 3 / door 1",
+      "name": "Kitchen wall cabinet 3 / door",
       "shape": "box",
       "pos": [
-        5.523,
-        2.175,
-        2.8
+        4.885,
+        2.075,
+        2.779
       ],
       "size": [
-        0.57,
-        0.8,
+        0.594,
+        1.044,
         0.018
       ],
-      "mat": "white",
+      "mat": "kitchen_upper",
       "group": "furniture",
       "rot": 0,
       "measurementId": "kitchen-upper-3"
     },
     {
-      "name": "Kitchen wall cabinet 3 / pull 1",
+      "name": "Kitchen wall cabinet 4",
       "shape": "box",
       "pos": [
-        5.7555,
-        2.248,
-        2.778
+        5.522,
+        2.075,
+        2.978
       ],
       "size": [
-        0.015,
-        0.18,
-        0.026
+        0.674,
+        1.05,
+        0.38
       ],
-      "mat": "dark",
+      "mat": "kitchen_upper",
       "group": "furniture",
       "rot": 0,
-      "measurementId": "kitchen-upper-3"
+      "measurementId": "kitchen-upper-4"
+    },
+    {
+      "name": "Kitchen wall cabinet 4 / door",
+      "shape": "box",
+      "pos": [
+        5.522,
+        2.075,
+        2.779
+      ],
+      "size": [
+        0.668,
+        1.044,
+        0.018
+      ],
+      "mat": "kitchen_upper",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-upper-4"
+    },
+    {
+      "name": "Kitchen wall cabinet 5",
+      "shape": "box",
+      "pos": [
+        6.219,
+        2.075,
+        2.978
+      ],
+      "size": [
+        0.72,
+        1.05,
+        0.38
+      ],
+      "mat": "kitchen_upper",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-upper-5"
+    },
+    {
+      "name": "Kitchen wall cabinet 5 / door",
+      "shape": "box",
+      "pos": [
+        6.219,
+        2.075,
+        2.779
+      ],
+      "size": [
+        0.714,
+        1.044,
+        0.018
+      ],
+      "mat": "kitchen_upper",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-upper-5"
+    },
+    {
+      "name": "Kitchen backsplash main",
+      "shape": "box",
+      "pos": [
+        4.982,
+        1.25,
+        3.162
+      ],
+      "size": [
+        3.194,
+        0.6,
+        0.012
+      ],
+      "mat": "green_tile",
+      "group": "furniture",
+      "rot": 0,
+      "kitchenHeightRule": "backsplash",
+      "tileSize": [
+        0.1,
+        0.2
+      ],
+      "measurementId": "kitchen-backsplash-main"
+    },
+    {
+      "name": "Kitchen backsplash return",
+      "shape": "box",
+      "pos": [
+        6.573,
+        1.25,
+        2.808
+      ],
+      "size": [
+        0.012,
+        0.6,
+        0.72
+      ],
+      "mat": "green_tile",
+      "group": "furniture",
+      "rot": 0,
+      "kitchenHeightRule": "backsplash",
+      "tileSize": [
+        0.1,
+        0.2
+      ],
+      "measurementId": "kitchen-backsplash-return"
+    },
+    {
+      "name": "Kitchen undercabinet light",
+      "shape": "box",
+      "pos": [
+        4.982,
+        1.54,
+        2.795
+      ],
+      "size": [
+        3.194,
+        0.008,
+        0.014
+      ],
+      "mat": "kitchen_light",
+      "group": "furniture",
+      "rot": 0,
+      "measurementId": "kitchen-light"
     },
     {
       "name": "Study south desktop",
@@ -13809,10 +14364,10 @@
         "kind": "object",
         "rotation": 0,
         "planSource": "габарит геометрии по проектному плану; декоративные детали схематичны",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
           4.622,
-          0.8775,
+          0.9325,
           2.793
         ],
         "size": [
@@ -13849,15 +14404,15 @@
         "kind": "object",
         "rotation": 0,
         "planSource": "схематичная геометрия модели",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
           4.285,
-          0.9105000000000001,
+          0.953,
           2.706
         ],
         "size": [
-          0.5999999999999996,
-          0.02300000000000002,
+          0.6000000000000001,
+          0.006000000000000005,
           0.5
         ],
         "footprint": [
@@ -13873,6 +14428,26 @@
               ],
               [
                 0.3,
+                -0.23399999999999999
+              ],
+              [
+                -0.3,
+                -0.23399999999999999
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                -0.3,
+                0.23399999999999999
+              ],
+              [
+                0.3,
+                0.23399999999999999
+              ],
+              [
+                0.3,
                 0.25
               ],
               [
@@ -13884,20 +14459,60 @@
           {
             "outer": [
               [
-                -0.26,
-                -0.21
+                -0.30000000000000027,
+                -0.234
               ],
               [
-                0.26,
-                -0.21
+                -0.28400000000000025,
+                -0.234
               ],
               [
-                0.26,
-                0.21
+                -0.28400000000000025,
+                0.234
               ],
               [
-                -0.26,
-                0.21
+                -0.30000000000000027,
+                0.234
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.2839999999999998,
+                -0.234
+              ],
+              [
+                0.2999999999999998,
+                -0.234
+              ],
+              [
+                0.2999999999999998,
+                0.234
+              ],
+              [
+                0.2839999999999998,
+                0.234
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                -0.284,
+                -0.234
+              ],
+              [
+                0.284,
+                -0.234
+              ],
+              [
+                0.284,
+                0.234
+              ],
+              [
+                -0.284,
+                0.234
               ]
             ]
           }
@@ -13909,10 +14524,10 @@
         "kind": "object",
         "rotation": 0,
         "planSource": "схематичная геометрия модели",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
           4.285,
-          1.0259999999999998,
+          1.076,
           2.965
         ],
         "size": [
@@ -14081,15 +14696,15 @@
         "kind": "object",
         "rotation": 0,
         "planSource": "схематичная геометрия модели",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
           5.529,
-          0.915,
+          0.955,
           2.732
         ],
         "size": [
           0.5800000000000001,
-          0.030000000000000027,
+          0.010000000000000009,
           0.4900000000000002
         ],
         "footprint": [
@@ -14649,55 +15264,207 @@
         "kind": "object",
         "rotation": 1.5707963267948966,
         "planSource": "габарит геометрии по проектному плану; декоративные детали схематичны",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
-          6.218999999999999,
-          0.43,
+          6.219,
+          0.45749999999999996,
           2.808
         ],
         "size": [
           0.7199999999999998,
-          0.86,
-          0.7199999999999998
+          0.9149999999999999,
+          0.7199999999999989
         ],
         "footprint": [
           {
             "outer": [
               [
                 0.36,
-                -0.34199999999999964
+                -0.32000000000000045
               ],
               [
                 0.36,
-                0.3600000000000003
+                0.3599999999999996
               ],
               [
                 -0.36,
-                0.3600000000000003
+                0.3599999999999996
               ],
               [
                 -0.36,
-                -0.34199999999999964
+                -0.32000000000000045
               ]
             ]
           },
           {
             "outer": [
               [
-                0.345,
-                -0.3599999999999991
+                0.357,
+                -0.33800000000000063
               ],
               [
-                0.345,
-                -0.34199999999999914
+                0.357,
+                -0.3200000000000007
               ],
               [
-                -0.345,
-                -0.3419999999999991
+                -0.357,
+                -0.3200000000000006
               ],
               [
-                -0.345,
-                -0.35999999999999904
+                -0.357,
+                -0.3380000000000006
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.36,
+                -0.28500000000000036
+              ],
+              [
+                0.36,
+                0.35999999999999965
+              ],
+              [
+                -0.36,
+                0.35999999999999965
+              ],
+              [
+                -0.36,
+                -0.28500000000000036
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                -0.30000000000000027,
+                -0.33599999999999985
+              ],
+              [
+                -0.3017558128981454,
+                -0.3362305766351611
+              ],
+              [
+                -0.30344415089128607,
+                -0.3369134456098644
+              ],
+              [
+                -0.3050001320971767,
+                -0.33802236465236934
+              ],
+              [
+                -0.3063639610306792,
+                -0.33951471862576127
+              ],
+              [
+                -0.3074832265107232,
+                -0.3413331572037646
+              ],
+              [
+                -0.30831491579260184,
+                -0.34340779881161876
+              ],
+              [
+                -0.3088270675236293,
+                -0.34565891613580635
+              ],
+              [
+                -0.3090000000000003,
+                -0.34799999999999986
+              ],
+              [
+                -0.3088270675236293,
+                -0.3503410838641934
+              ],
+              [
+                -0.30831491579260184,
+                -0.3525922011883809
+              ],
+              [
+                -0.3074832265107232,
+                -0.35466684279623506
+              ],
+              [
+                -0.3063639610306792,
+                -0.35648528137423846
+              ],
+              [
+                -0.3050001320971767,
+                -0.3579776353476304
+              ],
+              [
+                -0.30344415089128607,
+                -0.3590865543901353
+              ],
+              [
+                -0.3017558128981454,
+                -0.35976942336483864
+              ],
+              [
+                -0.30000000000000027,
+                -0.3599999999999999
+              ],
+              [
+                -0.29824418710185513,
+                -0.35976942336483864
+              ],
+              [
+                -0.29655584910871446,
+                -0.3590865543901353
+              ],
+              [
+                -0.29499986790282384,
+                -0.3579776353476304
+              ],
+              [
+                -0.29363603896932133,
+                -0.35648528137423846
+              ],
+              [
+                -0.29251677348927735,
+                -0.3546668427962351
+              ],
+              [
+                -0.2916850842073987,
+                -0.35259220118838097
+              ],
+              [
+                -0.2911729324763712,
+                -0.35034108386419344
+              ],
+              [
+                -0.29100000000000026,
+                -0.34799999999999986
+              ],
+              [
+                -0.2911729324763712,
+                -0.34565891613580635
+              ],
+              [
+                -0.2916850842073987,
+                -0.34340779881161876
+              ],
+              [
+                -0.29251677348927735,
+                -0.34133315720376467
+              ],
+              [
+                -0.29363603896932133,
+                -0.3395147186257613
+              ],
+              [
+                -0.29499986790282384,
+                -0.33802236465236934
+              ],
+              [
+                -0.29655584910871446,
+                -0.3369134456098644
+              ],
+              [
+                -0.29824418710185513,
+                -0.3362305766351611
               ]
             ]
           }
@@ -14705,19 +15472,19 @@
       },
       {
         "id": "kitchen-return",
-        "label": "Боковой модуль кухни",
+        "label": "Колонна духовки и СВЧ",
         "kind": "object",
         "rotation": 1.5707963267948966,
         "planSource": "габарит геометрии по проектному плану; декоративные детали схематичны",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
           6.218999999999999,
-          0.43,
+          1.3,
           2.148
         ],
         "size": [
           0.5999999999999999,
-          0.86,
+          2.6,
           0.7199999999999998
         ],
         "footprint": [
@@ -14725,39 +15492,239 @@
             "outer": [
               [
                 0.3,
-                -0.34199999999999964
+                -0.31999999999999956
               ],
               [
                 0.3,
-                0.3600000000000003
+                0.3600000000000005
               ],
               [
                 -0.3,
-                0.3600000000000003
+                0.3600000000000005
               ],
               [
                 -0.3,
-                -0.34199999999999964
+                -0.31999999999999956
               ]
             ]
           },
           {
             "outer": [
               [
-                0.285,
-                -0.3599999999999991
+                0.3,
+                -0.2849999999999995
               ],
               [
-                0.285,
-                -0.3419999999999991
+                0.3,
+                0.36000000000000054
               ],
               [
-                -0.285,
-                -0.3419999999999991
+                -0.3,
+                0.36000000000000054
               ],
               [
-                -0.285,
-                -0.3599999999999991
+                -0.3,
+                -0.2849999999999995
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.297,
+                -0.33799999999999975
+              ],
+              [
+                0.297,
+                -0.31999999999999973
+              ],
+              [
+                -0.297,
+                -0.31999999999999973
+              ],
+              [
+                -0.297,
+                -0.33799999999999975
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.297,
+                -0.33799999999999975
+              ],
+              [
+                0.297,
+                -0.31999999999999973
+              ],
+              [
+                -0.297,
+                -0.31999999999999973
+              ],
+              [
+                -0.297,
+                -0.33799999999999975
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.28,
+                -0.34399999999999986
+              ],
+              [
+                0.28,
+                -0.31999999999999984
+              ],
+              [
+                -0.28,
+                -0.31999999999999984
+              ],
+              [
+                -0.28,
+                -0.34399999999999986
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.245,
+                -0.3479999999999998
+              ],
+              [
+                0.245,
+                -0.3449999999999998
+              ],
+              [
+                -0.245,
+                -0.3449999999999998
+              ],
+              [
+                -0.245,
+                -0.3479999999999998
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.23,
+                -0.3599999999999993
+              ],
+              [
+                0.23,
+                -0.3379999999999993
+              ],
+              [
+                -0.23,
+                -0.3379999999999993
+              ],
+              [
+                -0.23,
+                -0.3599999999999993
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.28,
+                -0.34399999999999986
+              ],
+              [
+                0.28,
+                -0.31999999999999984
+              ],
+              [
+                -0.28,
+                -0.31999999999999984
+              ],
+              [
+                -0.28,
+                -0.34399999999999986
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.245,
+                -0.3479999999999998
+              ],
+              [
+                0.245,
+                -0.3449999999999998
+              ],
+              [
+                -0.245,
+                -0.3449999999999998
+              ],
+              [
+                -0.245,
+                -0.3479999999999998
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.23,
+                -0.3599999999999993
+              ],
+              [
+                0.23,
+                -0.3379999999999993
+              ],
+              [
+                -0.23,
+                -0.3379999999999993
+              ],
+              [
+                -0.23,
+                -0.3599999999999993
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.215,
+                -0.3499999999999996
+              ],
+              [
+                0.215,
+                -0.3469999999999996
+              ],
+              [
+                -0.215,
+                -0.3469999999999996
+              ],
+              [
+                -0.215,
+                -0.3499999999999996
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.215,
+                -0.3499999999999996
+              ],
+              [
+                0.215,
+                -0.3469999999999996
+              ],
+              [
+                -0.215,
+                -0.3469999999999996
+              ],
+              [
+                -0.215,
+                -0.3499999999999996
               ]
             ]
           }
@@ -14769,14 +15736,14 @@
         "kind": "object",
         "rotation": 1.5707963267948966,
         "planSource": "габарит геометрии по проектному плану; декоративные детали схематичны",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
           6.219,
-          0.8775,
-          2.508
+          0.9325,
+          2.808
         ],
         "size": [
-          1.3200000000000003,
+          0.7199999999999998,
           0.03499999999999992,
           0.7200000000000006
         ],
@@ -14784,20 +15751,20 @@
           {
             "outer": [
               [
-                0.66,
-                -0.36000000000000004
+                0.36,
+                -0.36
               ],
               [
-                0.66,
-                0.35999999999999993
+                0.36,
+                0.36
               ],
               [
-                -0.66,
-                0.36000000000000004
+                -0.36,
+                0.36
               ],
               [
-                -0.66,
-                -0.35999999999999993
+                -0.36,
+                -0.36
               ]
             ]
           }
@@ -14809,15 +15776,15 @@
         "kind": "object",
         "rotation": 1.5707963267948966,
         "planSource": "габарит геометрии по проектному плану; декоративные детали схематичны",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
           6.218999999999999,
-          1.1,
+          1.3,
           1.498
         ],
         "size": [
           0.6999999999999997,
-          2.2,
+          2.6,
           0.7199999999999998
         ],
         "footprint": [
@@ -14825,39 +15792,239 @@
             "outer": [
               [
                 0.35,
-                -0.34199999999999964
+                -0.31999999999999956
               ],
               [
                 0.35,
-                0.3600000000000003
+                0.3600000000000005
               ],
               [
                 -0.35,
-                0.3600000000000003
+                0.3600000000000005
               ],
               [
                 -0.35,
-                -0.34199999999999964
+                -0.31999999999999956
               ]
             ]
           },
           {
             "outer": [
               [
-                0.335,
-                -0.3599999999999991
+                0.35,
+                -0.2849999999999995
               ],
               [
-                0.335,
-                -0.34199999999999914
+                0.35,
+                0.36000000000000054
               ],
               [
-                -0.335,
-                -0.3419999999999991
+                -0.35,
+                0.36000000000000054
               ],
               [
-                -0.335,
-                -0.35999999999999904
+                -0.35,
+                -0.2849999999999995
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.347,
+                -0.33799999999999975
+              ],
+              [
+                0.347,
+                -0.3199999999999998
+              ],
+              [
+                -0.347,
+                -0.31999999999999973
+              ],
+              [
+                -0.347,
+                -0.3379999999999997
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.347,
+                -0.33799999999999975
+              ],
+              [
+                0.347,
+                -0.3199999999999998
+              ],
+              [
+                -0.347,
+                -0.31999999999999973
+              ],
+              [
+                -0.347,
+                -0.3379999999999997
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                -0.29499999999999993,
+                -0.3599999999999993
+              ],
+              [
+                -0.29499999999999993,
+                -0.3379999999999993
+              ],
+              [
+                -0.31099999999999994,
+                -0.3379999999999993
+              ],
+              [
+                -0.31099999999999994,
+                -0.3599999999999993
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                -0.29499999999999993,
+                -0.3599999999999993
+              ],
+              [
+                -0.29499999999999993,
+                -0.3379999999999993
+              ],
+              [
+                -0.31099999999999994,
+                -0.3379999999999993
+              ],
+              [
+                -0.31099999999999994,
+                -0.3599999999999993
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "kitchen-backsplash-main",
+        "label": "Фартук кухни · основная стена",
+        "kind": "object",
+        "rotation": 0,
+        "planSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
+        "origin": [
+          4.982,
+          1.25,
+          3.162
+        ],
+        "size": [
+          3.1940000000000004,
+          0.6000000000000001,
+          0.011999999999999567
+        ],
+        "footprint": [
+          {
+            "outer": [
+              [
+                -1.597,
+                -0.006
+              ],
+              [
+                1.597,
+                -0.006
+              ],
+              [
+                1.597,
+                0.006
+              ],
+              [
+                -1.597,
+                0.006
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "kitchen-backsplash-return",
+        "label": "Фартук кухни · угол",
+        "kind": "object",
+        "rotation": 1.5707963267948966,
+        "planSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
+        "origin": [
+          6.573,
+          1.25,
+          2.808
+        ],
+        "size": [
+          0.7199999999999998,
+          0.6000000000000001,
+          0.012000000000000455
+        ],
+        "footprint": [
+          {
+            "outer": [
+              [
+                0.36,
+                -0.006000000000000022
+              ],
+              [
+                0.36,
+                0.0059999999999999784
+              ],
+              [
+                -0.36,
+                0.006000000000000022
+              ],
+              [
+                -0.36,
+                -0.0059999999999999784
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "kitchen-light",
+        "label": "Подсветка кухни",
+        "kind": "object",
+        "rotation": 0,
+        "planSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
+        "origin": [
+          4.982,
+          1.54,
+          2.795
+        ],
+        "size": [
+          3.1940000000000004,
+          0.008000000000000007,
+          0.014000000000000234
+        ],
+        "footprint": [
+          {
+            "outer": [
+              [
+                -1.597,
+                -0.007
+              ],
+              [
+                1.597,
+                -0.007
+              ],
+              [
+                1.597,
+                0.007
+              ],
+              [
+                -1.597,
+                0.007
               ]
             ]
           }
@@ -31387,15 +32554,15 @@
         "kind": "object",
         "rotation": 0,
         "planSource": "габарит геометрии по проектному плану; декоративные детали схематичны",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
           3.685,
-          0.43,
+          0.45749999999999996,
           2.793
         ],
         "size": [
           0.5999999999999996,
-          0.86,
+          0.9149999999999999,
           0.75
         ],
         "footprint": [
@@ -31403,59 +32570,191 @@
             "outer": [
               [
                 -0.3,
-                -0.3310000000000002
+                -0.33499999999999996
               ],
               [
                 0.3,
-                -0.3310000000000002
+                -0.33499999999999996
               ],
               [
                 0.3,
-                0.3749999999999998
+                0.375
               ],
               [
                 -0.3,
-                0.3749999999999998
+                0.375
               ]
             ]
           },
           {
             "outer": [
               [
-                -0.285,
-                -0.3490000000000003
+                -0.297,
+                -0.3530000000000003
               ],
               [
-                0.285,
-                -0.3490000000000003
+                0.297,
+                -0.3530000000000003
               ],
               [
-                0.285,
-                -0.3310000000000003
+                0.297,
+                -0.3350000000000003
               ],
               [
-                -0.285,
-                -0.3310000000000003
+                -0.297,
+                -0.3350000000000003
               ]
             ]
           },
           {
             "outer": [
               [
-                0.22499999999999992,
-                -0.3750000000000001
+                -0.3,
+                -0.3000000000000004
               ],
               [
-                0.23999999999999994,
-                -0.3750000000000001
+                0.3,
+                -0.3000000000000004
               ],
               [
-                0.23999999999999994,
-                -0.3490000000000001
+                0.3,
+                0.37499999999999967
               ],
               [
-                0.22499999999999992,
-                -0.3490000000000001
+                -0.3,
+                0.37499999999999967
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.24899999999999978,
+                -0.363
+              ],
+              [
+                0.24882706752362885,
+                -0.3606589161358065
+              ],
+              [
+                0.24831491579260134,
+                -0.35840779881161894
+              ],
+              [
+                0.2474832265107227,
+                -0.35633315720376474
+              ],
+              [
+                0.2463639610306787,
+                -0.3545147186257614
+              ],
+              [
+                0.2450001320971762,
+                -0.35302236465236947
+              ],
+              [
+                0.24344415089128557,
+                -0.35191344560986454
+              ],
+              [
+                0.24175581289814493,
+                -0.3512305766351612
+              ],
+              [
+                0.23999999999999977,
+                -0.351
+              ],
+              [
+                0.2382441871018546,
+                -0.3512305766351612
+              ],
+              [
+                0.23655584910871397,
+                -0.35191344560986454
+              ],
+              [
+                0.23499986790282335,
+                -0.35302236465236947
+              ],
+              [
+                0.23363603896932084,
+                -0.3545147186257614
+              ],
+              [
+                0.23251677348927685,
+                -0.35633315720376474
+              ],
+              [
+                0.2316850842073982,
+                -0.3584077988116189
+              ],
+              [
+                0.2311729324763707,
+                -0.3606589161358065
+              ],
+              [
+                0.23099999999999976,
+                -0.363
+              ],
+              [
+                0.2311729324763707,
+                -0.3653410838641935
+              ],
+              [
+                0.2316850842073982,
+                -0.36759220118838104
+              ],
+              [
+                0.23251677348927685,
+                -0.36966684279623524
+              ],
+              [
+                0.23363603896932084,
+                -0.3714852813742386
+              ],
+              [
+                0.23499986790282335,
+                -0.3729776353476305
+              ],
+              [
+                0.23655584910871397,
+                -0.37408655439013544
+              ],
+              [
+                0.2382441871018546,
+                -0.37476942336483876
+              ],
+              [
+                0.23999999999999977,
+                -0.375
+              ],
+              [
+                0.24175581289814493,
+                -0.37476942336483876
+              ],
+              [
+                0.24344415089128557,
+                -0.37408655439013544
+              ],
+              [
+                0.2450001320971762,
+                -0.3729776353476305
+              ],
+              [
+                0.2463639610306787,
+                -0.3714852813742386
+              ],
+              [
+                0.2474832265107227,
+                -0.36966684279623524
+              ],
+              [
+                0.24831491579260134,
+                -0.3675922011883811
+              ],
+              [
+                0.24882706752362885,
+                -0.36534108386419356
               ]
             ]
           }
@@ -31467,15 +32766,15 @@
         "kind": "object",
         "rotation": 0,
         "planSource": "габарит геометрии по проектному плану; декоративные детали схематичны",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
           4.285,
-          0.43,
+          0.45749999999999996,
           2.793
         ],
         "size": [
           0.5999999999999996,
-          0.86,
+          0.9149999999999999,
           0.75
         ],
         "footprint": [
@@ -31483,59 +32782,191 @@
             "outer": [
               [
                 -0.3,
-                -0.3310000000000002
+                -0.33499999999999996
               ],
               [
                 0.3,
-                -0.3310000000000002
+                -0.33499999999999996
               ],
               [
                 0.3,
-                0.3749999999999998
+                0.375
               ],
               [
                 -0.3,
-                0.3749999999999998
+                0.375
               ]
             ]
           },
           {
             "outer": [
               [
-                -0.285,
-                -0.3490000000000003
+                -0.297,
+                -0.3530000000000003
               ],
               [
-                0.285,
-                -0.3490000000000003
+                0.297,
+                -0.3530000000000003
               ],
               [
-                0.285,
-                -0.3310000000000003
+                0.297,
+                -0.3350000000000003
               ],
               [
-                -0.285,
-                -0.3310000000000003
+                -0.297,
+                -0.3350000000000003
               ]
             ]
           },
           {
             "outer": [
               [
-                0.22499999999999992,
-                -0.3750000000000001
+                -0.3,
+                -0.3000000000000004
               ],
               [
-                0.23999999999999994,
-                -0.3750000000000001
+                0.3,
+                -0.3000000000000004
               ],
               [
-                0.23999999999999994,
-                -0.3490000000000001
+                0.3,
+                0.37499999999999967
               ],
               [
-                0.22499999999999992,
-                -0.3490000000000001
+                -0.3,
+                0.37499999999999967
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.24900000000000022,
+                -0.363
+              ],
+              [
+                0.2488270675236293,
+                -0.3606589161358065
+              ],
+              [
+                0.2483149157926018,
+                -0.35840779881161894
+              ],
+              [
+                0.24748322651072313,
+                -0.35633315720376474
+              ],
+              [
+                0.24636396103067915,
+                -0.3545147186257614
+              ],
+              [
+                0.24500013209717664,
+                -0.35302236465236947
+              ],
+              [
+                0.24344415089128602,
+                -0.35191344560986454
+              ],
+              [
+                0.24175581289814538,
+                -0.3512305766351612
+              ],
+              [
+                0.2400000000000002,
+                -0.351
+              ],
+              [
+                0.23824418710185505,
+                -0.3512305766351612
+              ],
+              [
+                0.2365558491087144,
+                -0.35191344560986454
+              ],
+              [
+                0.2349998679028238,
+                -0.35302236465236947
+              ],
+              [
+                0.23363603896932128,
+                -0.3545147186257614
+              ],
+              [
+                0.2325167734892773,
+                -0.35633315720376474
+              ],
+              [
+                0.23168508420739864,
+                -0.3584077988116189
+              ],
+              [
+                0.23117293247637113,
+                -0.3606589161358065
+              ],
+              [
+                0.2310000000000002,
+                -0.363
+              ],
+              [
+                0.23117293247637113,
+                -0.3653410838641935
+              ],
+              [
+                0.23168508420739864,
+                -0.36759220118838104
+              ],
+              [
+                0.2325167734892773,
+                -0.36966684279623524
+              ],
+              [
+                0.23363603896932128,
+                -0.3714852813742386
+              ],
+              [
+                0.2349998679028238,
+                -0.3729776353476305
+              ],
+              [
+                0.2365558491087144,
+                -0.37408655439013544
+              ],
+              [
+                0.23824418710185505,
+                -0.37476942336483876
+              ],
+              [
+                0.2400000000000002,
+                -0.375
+              ],
+              [
+                0.24175581289814538,
+                -0.37476942336483876
+              ],
+              [
+                0.24344415089128602,
+                -0.37408655439013544
+              ],
+              [
+                0.24500013209717664,
+                -0.3729776353476305
+              ],
+              [
+                0.24636396103067915,
+                -0.3714852813742386
+              ],
+              [
+                0.24748322651072313,
+                -0.36966684279623524
+              ],
+              [
+                0.2483149157926018,
+                -0.3675922011883811
+              ],
+              [
+                0.2488270675236293,
+                -0.36534108386419356
               ]
             ]
           }
@@ -31547,15 +32978,15 @@
         "kind": "object",
         "rotation": 0,
         "planSource": "габарит геометрии по проектному плану; декоративные детали схематичны",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
           4.885,
-          0.43,
+          0.45749999999999996,
           2.793
         ],
         "size": [
           0.5999999999999996,
-          0.86,
+          0.9149999999999999,
           0.75
         ],
         "footprint": [
@@ -31563,59 +32994,191 @@
             "outer": [
               [
                 -0.3,
-                -0.3310000000000002
+                -0.33499999999999996
               ],
               [
                 0.3,
-                -0.3310000000000002
+                -0.33499999999999996
               ],
               [
                 0.3,
-                0.3749999999999998
+                0.375
               ],
               [
                 -0.3,
-                0.3749999999999998
+                0.375
               ]
             ]
           },
           {
             "outer": [
               [
-                -0.285,
-                -0.3490000000000003
+                -0.297,
+                -0.3530000000000003
               ],
               [
-                0.285,
-                -0.3490000000000003
+                0.297,
+                -0.3530000000000003
               ],
               [
-                0.285,
-                -0.3310000000000003
+                0.297,
+                -0.3350000000000003
               ],
               [
-                -0.285,
-                -0.3310000000000003
+                -0.297,
+                -0.3350000000000003
               ]
             ]
           },
           {
             "outer": [
               [
-                0.22499999999999992,
-                -0.3750000000000001
+                -0.3,
+                -0.3000000000000004
               ],
               [
-                0.23999999999999994,
-                -0.3750000000000001
+                0.3,
+                -0.3000000000000004
               ],
               [
-                0.23999999999999994,
-                -0.3490000000000001
+                0.3,
+                0.37499999999999967
               ],
               [
-                0.22499999999999992,
-                -0.3490000000000001
+                -0.3,
+                0.37499999999999967
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.24900000000000022,
+                -0.363
+              ],
+              [
+                0.2488270675236293,
+                -0.3606589161358065
+              ],
+              [
+                0.2483149157926018,
+                -0.35840779881161894
+              ],
+              [
+                0.24748322651072313,
+                -0.35633315720376474
+              ],
+              [
+                0.24636396103067915,
+                -0.3545147186257614
+              ],
+              [
+                0.24500013209717664,
+                -0.35302236465236947
+              ],
+              [
+                0.24344415089128602,
+                -0.35191344560986454
+              ],
+              [
+                0.24175581289814538,
+                -0.3512305766351612
+              ],
+              [
+                0.2400000000000002,
+                -0.351
+              ],
+              [
+                0.23824418710185505,
+                -0.3512305766351612
+              ],
+              [
+                0.2365558491087144,
+                -0.35191344560986454
+              ],
+              [
+                0.2349998679028238,
+                -0.35302236465236947
+              ],
+              [
+                0.23363603896932128,
+                -0.3545147186257614
+              ],
+              [
+                0.2325167734892773,
+                -0.35633315720376474
+              ],
+              [
+                0.23168508420739864,
+                -0.3584077988116189
+              ],
+              [
+                0.23117293247637113,
+                -0.3606589161358065
+              ],
+              [
+                0.2310000000000002,
+                -0.363
+              ],
+              [
+                0.23117293247637113,
+                -0.3653410838641935
+              ],
+              [
+                0.23168508420739864,
+                -0.36759220118838104
+              ],
+              [
+                0.2325167734892773,
+                -0.36966684279623524
+              ],
+              [
+                0.23363603896932128,
+                -0.3714852813742386
+              ],
+              [
+                0.2349998679028238,
+                -0.3729776353476305
+              ],
+              [
+                0.2365558491087144,
+                -0.37408655439013544
+              ],
+              [
+                0.23824418710185505,
+                -0.37476942336483876
+              ],
+              [
+                0.2400000000000002,
+                -0.375
+              ],
+              [
+                0.24175581289814538,
+                -0.37476942336483876
+              ],
+              [
+                0.24344415089128602,
+                -0.37408655439013544
+              ],
+              [
+                0.24500013209717664,
+                -0.3729776353476305
+              ],
+              [
+                0.24636396103067915,
+                -0.3714852813742386
+              ],
+              [
+                0.24748322651072313,
+                -0.36966684279623524
+              ],
+              [
+                0.2483149157926018,
+                -0.3675922011883811
+              ],
+              [
+                0.2488270675236293,
+                -0.36534108386419356
               ]
             ]
           }
@@ -31627,15 +33190,15 @@
         "kind": "object",
         "rotation": 0,
         "planSource": "габарит геометрии по проектному плану; декоративные детали схематичны",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
           5.522,
-          0.43,
+          0.45749999999999996,
           2.793
         ],
         "size": [
           0.6739999999999995,
-          0.86,
+          0.9149999999999999,
           0.75
         ],
         "footprint": [
@@ -31643,59 +33206,191 @@
             "outer": [
               [
                 -0.337,
-                -0.3310000000000002
+                -0.33499999999999996
               ],
               [
                 0.337,
-                -0.3310000000000002
+                -0.33499999999999996
               ],
               [
                 0.337,
-                0.3749999999999998
+                0.375
               ],
               [
                 -0.337,
-                0.3749999999999998
+                0.375
               ]
             ]
           },
           {
             "outer": [
               [
-                -0.322,
-                -0.3490000000000003
+                -0.334,
+                -0.3530000000000003
               ],
               [
-                0.322,
-                -0.3490000000000003
+                0.334,
+                -0.3530000000000003
               ],
               [
-                0.322,
-                -0.3310000000000003
+                0.334,
+                -0.3350000000000003
               ],
               [
-                -0.322,
-                -0.3310000000000003
+                -0.334,
+                -0.3350000000000003
               ]
             ]
           },
           {
             "outer": [
               [
-                0.26199999999999984,
-                -0.3750000000000001
+                -0.337,
+                -0.3000000000000004
               ],
               [
-                0.27699999999999986,
-                -0.3750000000000001
+                0.337,
+                -0.3000000000000004
               ],
               [
-                0.27699999999999986,
-                -0.3490000000000001
+                0.337,
+                0.37499999999999967
               ],
               [
-                0.26199999999999984,
-                -0.3490000000000001
+                -0.337,
+                0.37499999999999967
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                0.28600000000000014,
+                -0.363
+              ],
+              [
+                0.2858270675236292,
+                -0.3606589161358065
+              ],
+              [
+                0.2853149157926017,
+                -0.35840779881161894
+              ],
+              [
+                0.28448322651072305,
+                -0.35633315720376474
+              ],
+              [
+                0.28336396103067907,
+                -0.3545147186257614
+              ],
+              [
+                0.28200013209717656,
+                -0.35302236465236947
+              ],
+              [
+                0.28044415089128594,
+                -0.35191344560986454
+              ],
+              [
+                0.27875581289814527,
+                -0.3512305766351612
+              ],
+              [
+                0.27700000000000014,
+                -0.351
+              ],
+              [
+                0.275244187101855,
+                -0.3512305766351612
+              ],
+              [
+                0.27355584910871433,
+                -0.35191344560986454
+              ],
+              [
+                0.2719998679028237,
+                -0.35302236465236947
+              ],
+              [
+                0.2706360389693212,
+                -0.3545147186257614
+              ],
+              [
+                0.2695167734892772,
+                -0.35633315720376474
+              ],
+              [
+                0.26868508420739856,
+                -0.3584077988116189
+              ],
+              [
+                0.2681729324763711,
+                -0.3606589161358065
+              ],
+              [
+                0.2680000000000001,
+                -0.363
+              ],
+              [
+                0.2681729324763711,
+                -0.3653410838641935
+              ],
+              [
+                0.26868508420739856,
+                -0.36759220118838104
+              ],
+              [
+                0.2695167734892772,
+                -0.36966684279623524
+              ],
+              [
+                0.2706360389693212,
+                -0.3714852813742386
+              ],
+              [
+                0.2719998679028237,
+                -0.3729776353476305
+              ],
+              [
+                0.27355584910871433,
+                -0.37408655439013544
+              ],
+              [
+                0.275244187101855,
+                -0.37476942336483876
+              ],
+              [
+                0.27700000000000014,
+                -0.375
+              ],
+              [
+                0.27875581289814527,
+                -0.37476942336483876
+              ],
+              [
+                0.28044415089128594,
+                -0.37408655439013544
+              ],
+              [
+                0.28200013209717656,
+                -0.3729776353476305
+              ],
+              [
+                0.28336396103067907,
+                -0.3714852813742386
+              ],
+              [
+                0.28448322651072305,
+                -0.36966684279623524
+              ],
+              [
+                0.2853149157926017,
+                -0.3675922011883811
+              ],
+              [
+                0.2858270675236292,
+                -0.36534108386419356
               ]
             ]
           }
@@ -31707,15 +33402,15 @@
         "kind": "object",
         "rotation": 0,
         "planSource": "схематичная геометрия модели",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
-          4.323,
-          2.175,
-          2.9640000000000004
+          3.685,
+          2.075,
+          2.9690000000000003
         ],
         "size": [
           0.5999999999999996,
-          0.8499999999999999,
+          1.0499999999999998,
           0.39800000000000013
         ],
         "footprint": [
@@ -31723,59 +33418,39 @@
             "outer": [
               [
                 -0.3,
-                -0.1550000000000002
+                -0.1810000000000001
               ],
               [
                 0.3,
-                -0.1550000000000002
+                -0.1810000000000001
               ],
               [
                 0.3,
-                0.1989999999999998
+                0.1989999999999999
               ],
               [
                 -0.3,
-                0.1989999999999998
+                0.1989999999999999
               ]
             ]
           },
           {
             "outer": [
               [
-                -0.285,
-                -0.1730000000000006
-              ],
-              [
-                0.285,
-                -0.1730000000000006
-              ],
-              [
-                0.285,
-                -0.15500000000000058
-              ],
-              [
-                -0.285,
-                -0.15500000000000058
-              ]
-            ]
-          },
-          {
-            "outer": [
-              [
-                0.22499999999999992,
+                -0.297,
                 -0.1990000000000004
               ],
               [
-                0.23999999999999994,
+                0.297,
                 -0.1990000000000004
               ],
               [
-                0.23999999999999994,
-                -0.17300000000000038
+                0.297,
+                -0.18100000000000038
               ],
               [
-                0.22499999999999992,
-                -0.17300000000000038
+                -0.297,
+                -0.18100000000000038
               ]
             ]
           }
@@ -31787,15 +33462,15 @@
         "kind": "object",
         "rotation": 0,
         "planSource": "схематичная геометрия модели",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
-          4.923,
-          2.175,
-          2.9640000000000004
+          4.285,
+          2.075,
+          2.9690000000000003
         ],
         "size": [
           0.5999999999999996,
-          0.8499999999999999,
+          1.0499999999999998,
           0.39800000000000013
         ],
         "footprint": [
@@ -31803,59 +33478,39 @@
             "outer": [
               [
                 -0.3,
-                -0.1550000000000002
+                -0.1810000000000001
               ],
               [
                 0.3,
-                -0.1550000000000002
+                -0.1810000000000001
               ],
               [
                 0.3,
-                0.1989999999999998
+                0.1989999999999999
               ],
               [
                 -0.3,
-                0.1989999999999998
+                0.1989999999999999
               ]
             ]
           },
           {
             "outer": [
               [
-                -0.285,
-                -0.1730000000000006
-              ],
-              [
-                0.285,
-                -0.1730000000000006
-              ],
-              [
-                0.285,
-                -0.15500000000000058
-              ],
-              [
-                -0.285,
-                -0.15500000000000058
-              ]
-            ]
-          },
-          {
-            "outer": [
-              [
-                0.22499999999999992,
+                -0.297,
                 -0.1990000000000004
               ],
               [
-                0.23999999999999994,
+                0.297,
                 -0.1990000000000004
               ],
               [
-                0.23999999999999994,
-                -0.17300000000000038
+                0.297,
+                -0.18100000000000038
               ],
               [
-                0.22499999999999992,
-                -0.17300000000000038
+                -0.297,
+                -0.18100000000000038
               ]
             ]
           }
@@ -31867,15 +33522,15 @@
         "kind": "object",
         "rotation": 0,
         "planSource": "схематичная геометрия модели",
-        "heightSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
         "origin": [
-          5.523,
-          2.175,
-          2.9640000000000004
+          4.885,
+          2.075,
+          2.9690000000000003
         ],
         "size": [
           0.5999999999999996,
-          0.8499999999999999,
+          1.0499999999999998,
           0.39800000000000013
         ],
         "footprint": [
@@ -31883,59 +33538,159 @@
             "outer": [
               [
                 -0.3,
-                -0.1550000000000002
+                -0.1810000000000001
               ],
               [
                 0.3,
-                -0.1550000000000002
+                -0.1810000000000001
               ],
               [
                 0.3,
-                0.1989999999999998
+                0.1989999999999999
               ],
               [
                 -0.3,
-                0.1989999999999998
+                0.1989999999999999
               ]
             ]
           },
           {
             "outer": [
               [
-                -0.285,
-                -0.1730000000000006
+                -0.297,
+                -0.1990000000000004
               ],
               [
-                0.285,
-                -0.1730000000000006
+                0.297,
+                -0.1990000000000004
               ],
               [
-                0.285,
-                -0.15500000000000058
+                0.297,
+                -0.18100000000000038
               ],
               [
-                -0.285,
-                -0.15500000000000058
+                -0.297,
+                -0.18100000000000038
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "kitchen-upper-4",
+        "label": "Навесной шкаф кухни 4",
+        "kind": "object",
+        "rotation": 0,
+        "planSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
+        "origin": [
+          5.522,
+          2.075,
+          2.9690000000000003
+        ],
+        "size": [
+          0.6739999999999995,
+          1.0499999999999998,
+          0.39800000000000013
+        ],
+        "footprint": [
+          {
+            "outer": [
+              [
+                -0.337,
+                -0.1810000000000001
+              ],
+              [
+                0.337,
+                -0.1810000000000001
+              ],
+              [
+                0.337,
+                0.1989999999999999
+              ],
+              [
+                -0.337,
+                0.1989999999999999
               ]
             ]
           },
           {
             "outer": [
               [
-                0.22499999999999992,
+                -0.334,
                 -0.1990000000000004
               ],
               [
-                0.23999999999999994,
+                0.334,
                 -0.1990000000000004
               ],
               [
-                0.23999999999999994,
-                -0.17300000000000038
+                0.334,
+                -0.18100000000000038
               ],
               [
-                0.22499999999999992,
-                -0.17300000000000038
+                -0.334,
+                -0.18100000000000038
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "kitchen-upper-5",
+        "label": "Навесной шкаф кухни 5",
+        "kind": "object",
+        "rotation": 0,
+        "planSource": "схематичная геометрия модели",
+        "heightSource": "указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая",
+        "origin": [
+          6.219,
+          2.075,
+          2.9690000000000003
+        ],
+        "size": [
+          0.7200000000000006,
+          1.0499999999999998,
+          0.39800000000000013
+        ],
+        "footprint": [
+          {
+            "outer": [
+              [
+                -0.36,
+                -0.1810000000000001
+              ],
+              [
+                0.36,
+                -0.1810000000000001
+              ],
+              [
+                0.36,
+                0.1989999999999999
+              ],
+              [
+                -0.36,
+                0.1989999999999999
+              ]
+            ]
+          },
+          {
+            "outer": [
+              [
+                -0.357,
+                -0.1990000000000004
+              ],
+              [
+                0.357,
+                -0.1990000000000004
+              ],
+              [
+                0.357,
+                -0.18100000000000038
+              ],
+              [
+                -0.357,
+                -0.18100000000000038
               ]
             ]
           }
@@ -40658,5 +42413,9 @@
         "source": "Покрытие балкона пока не согласовано"
       }
     ]
+  },
+  "kitchen": {
+    "version": 1,
+    "worktopHeight": 0.95
   }
 }

@@ -1,4 +1,5 @@
 import type { ModelMaterial } from '../../model/types.ts';
+import { GREEN_TILE_COLOR } from '../../model/finish-presets.ts';
 
 const MATERIALS = {
   wall: ['Warm plaster', '#eeeae2', 1],
@@ -23,6 +24,12 @@ const MATERIALS = {
   rug: ['Woven rug', '#d6ccba', 1],
   door_metal: ['Black door metal', '#202121', 1],
   door_glass: ['Patterned door glass · visual approximation', '#d8d4c8', 0.38],
+  kitchen_wood: ['Kitchen oak · render approximation', '#c4a47c', 1],
+  kitchen_upper: ['Warm ivory kitchen fronts', '#eee9dc', 1],
+  kitchen_stone: ['Light kitchen worktop', '#dfd8c4', 1],
+  kitchen_metal: ['Kitchen metal hardware', '#a8aba5', 1],
+  green_tile: ['Shared olive glazed tile · render approximation', GREEN_TILE_COLOR, 1],
+  kitchen_light: ['Warm under-cabinet strip', '#ffdc9a', 1],
 } satisfies Record<string, ModelMaterial>;
 
 export type MaterialId = keyof typeof MATERIALS;

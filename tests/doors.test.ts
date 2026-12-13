@@ -14,6 +14,11 @@ const previous = parseApartmentModel(
     readFileSync(new URL('./fixtures/apartment-flooring-2026-09-30.json', import.meta.url), 'utf8'),
   ),
 );
+const reviewedDoors = parseApartmentModel(
+  JSON.parse(
+    readFileSync(new URL('./fixtures/apartment-doors-2026-09-30.json', import.meta.url), 'utf8'),
+  ),
+);
 const targets = new Map(model.measurements!.targets.map((target) => [target.id, target]));
 const close = (actual: number, expected: number) =>
   assert.ok(Math.abs(actual - expected) < 0.000025, `${actual} != ${expected}`);
@@ -110,10 +115,9 @@ test('compound doors expose seven meaningful objects instead of targets for indi
   const doorParts = model.parts.filter((part) => part.group === 'doors');
   assert.ok(doorParts.every((part) => part.measurementId && targets.has(part.measurementId)));
   assert.equal(new Set(doorParts.map((part) => part.measurementId)).size, 11);
-  assert.equal(model.measurements!.targets.length, 139);
 });
 
-test('door rework preserves every other part, all previous materials, floor choices and room footprints', () => {
+test('historical door rework preserves every other part, all previous materials, floor choices and room footprints', () => {
   const replaced = new Set([
     'Hall utility door open',
     'Hall utility door open hinge',
@@ -139,7 +143,8 @@ test('door rework preserves every other part, all previous materials, floor choi
         (key, value) => (key === 'measurementId' ? undefined : value),
       ),
     );
-  assert.deepEqual(unaffected(model.parts), unaffected(previous.parts));
+  assert.deepEqual(unaffected(reviewedDoors.parts), unaffected(previous.parts));
+  assert.equal(reviewedDoors.measurements!.targets.length, 139);
   assert.deepEqual(model.flooring, previous.flooring);
   assert.deepEqual(model.measurements!.rooms, previous.measurements!.rooms);
   assert.deepEqual(model.labels, previous.labels);

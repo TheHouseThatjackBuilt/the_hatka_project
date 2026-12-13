@@ -5,6 +5,7 @@ import { ViewerViewport } from './components/ViewerViewport.tsx';
 import { ViewerFooter } from './components/ViewerFooter.tsx';
 import { useApartmentViewer } from './hooks/useApartmentViewer.ts';
 import { DEFAULT_VIEWER_OPTIONS } from './viewer/options.ts';
+import { readKitchenHeight, writeKitchenHeight } from './viewer/kitchen-options.ts';
 import { MeasurementPanel } from './components/MeasurementPanel.tsx';
 import {
   DEFAULT_FLOOR_SELECTION,
@@ -19,12 +20,18 @@ const MODEL_DOWNLOAD_URL = `${import.meta.env.BASE_URL}models/apartment/apartmen
 export function App() {
   const [options, setOptions] = useState<ViewerOptions>(() => {
     let flooring = { ...DEFAULT_FLOOR_SELECTION };
+    let kitchenHeight = DEFAULT_VIEWER_OPTIONS.kitchenHeight;
     try {
       flooring = readFloorSelection(window.localStorage);
+      kitchenHeight = readKitchenHeight(window.localStorage);
     } catch {
       /* Storage can be blocked. */
     }
-    return { ...DEFAULT_VIEWER_OPTIONS, flooring };
+    return {
+      ...DEFAULT_VIEWER_OPTIONS,
+      flooring,
+      kitchenHeight,
+    };
   });
   useEffect(() => {
     if (!options.flooring) return;
@@ -34,6 +41,10 @@ export function App() {
       /* Keep the in-memory choice. */
     }
   }, [options.flooring]);
+  useEffect(() => {
+    if (options.kitchenHeight === undefined) return;
+    writeKitchenHeight(window.localStorage, options.kitchenHeight);
+  }, [options.kitchenHeight]);
   const measurementButtonRef = useRef<HTMLButtonElement>(null);
   const onModeChange = useCallback((mode: ViewMode) => {
     setOptions((current) => ({ ...current, mode }));
@@ -73,7 +84,7 @@ export function App() {
           className="hatka-button hatka-button--secondary hatka-control--sm"
           href={MODEL_DOWNLOAD_URL}
           download
-          title="Исходная модель без пробной отделки пола"
+          title="Исходный экспорт с кухней 950 мм, без пробных материалов и вариантов высоты"
         >
           Исходный GLB
         </a>

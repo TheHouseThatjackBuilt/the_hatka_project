@@ -46,9 +46,24 @@ export function buildMeasurements(parts: ModelPart[]): ModelMeasurements {
     ['kitchen-mixer', 'Кухонный смеситель', ['Kitchen mixer'], 0, SCHEMATIC],
     ['hob', 'Варочная панель', ['Induction hob', 'Hob cooking zone'], 0, SCHEMATIC],
     ['kitchen-corner', 'Угловой модуль кухни', ['Kitchen corner return'], Math.PI / 2],
-    ['kitchen-return', 'Боковой модуль кухни', ['Kitchen return base '], Math.PI / 2],
+    ['kitchen-return', 'Колонна духовки и СВЧ', ['Kitchen appliance tower '], Math.PI / 2],
     ['kitchen-return-top', 'Боковая столешница', ['Kitchen return worktop'], Math.PI / 2],
     ['fridge', 'Холодильник', ['Refrigerator '], Math.PI / 2],
+    [
+      'kitchen-backsplash-main',
+      'Фартук кухни · основная стена',
+      ['Kitchen backsplash main'],
+      0,
+      SCHEMATIC,
+    ],
+    [
+      'kitchen-backsplash-return',
+      'Фартук кухни · угол',
+      ['Kitchen backsplash return'],
+      Math.PI / 2,
+      SCHEMATIC,
+    ],
+    ['kitchen-light', 'Подсветка кухни', ['Kitchen undercabinet light'], 0, SCHEMATIC],
     [
       'study-desk',
       'Г-образный стол кабинета',
@@ -142,7 +157,7 @@ export function buildMeasurements(parts: ModelPart[]): ModelMeasurements {
     add(`kitchen-base-${i}`, `Кухонный модуль ${i}${i === 1 ? ' · посудомойка' : ''}`, [
       `Kitchen base ${i}`,
     ]);
-  for (let i = 1; i <= 3; i++)
+  for (let i = 1; i <= 5; i++)
     add(
       `kitchen-upper-${i}`,
       `Навесной шкаф кухни ${i}`,
@@ -150,6 +165,11 @@ export function buildMeasurements(parts: ModelPart[]): ModelMeasurements {
       0,
       SCHEMATIC,
     );
+  for (const target of targets) {
+    if (target.id.startsWith('kitchen-') || ['fridge', 'hob'].includes(target.id))
+      target.heightSource =
+        'указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая';
+  }
   for (const side of ['north', 'south'])
     add(
       `main-basin-${side}`,

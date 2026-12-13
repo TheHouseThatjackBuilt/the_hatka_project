@@ -18,6 +18,7 @@ import type {
 import type { CanvasMeasurementInteraction } from './controls.ts';
 import { isClipped } from './scene-resources.ts';
 import { effectiveCutHeight } from './cut-height.ts';
+import { withKitchenHeight } from '../model/kitchen-height.ts';
 import './measurements.css';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -30,13 +31,14 @@ type Segment = { a: Vector3Tuple; b: Vector3Tuple; label?: string; offset?: bool
 export function createMeasurements(
   viewport: HTMLElement,
   canvas: HTMLCanvasElement,
-  model: ApartmentModel,
+  sourceModel: ApartmentModel,
   meshes: ApartmentMesh[],
   caps: Mesh[],
   initialOptions: ViewerOptions,
   invalidate: () => void,
   onChange: (snapshot: MeasurementSnapshot) => void,
 ) {
+  let model = withKitchenHeight(sourceModel, initialOptions.kitchenHeight);
   const data = model.measurements;
   const targets = new Map(data?.targets.map((target) => [target.id, target]));
   const rooms = new Map(data?.rooms.map((room) => [room.id, room]));
@@ -451,6 +453,17 @@ export function createMeasurements(
       else select(command.id, command.slot);
     },
     setOptions(next: ViewerOptions) {
+      if (next.kitchenHeight !== options.kitchenHeight) {
+        model = withKitchenHeight(sourceModel, next.kitchenHeight);
+        targets.clear();
+        for (const target of model.measurements?.targets ?? []) targets.set(target.id, target);
+        distanceCache = null;
+        snapshotKey = '';
+        previousVisible = '';
+        pointer = null;
+        pendingTap = null;
+        if (points.length) clear();
+      }
       if (next.measurementTool !== options.measurementTool) {
         clear();
         suppressed = false;

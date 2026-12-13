@@ -35,12 +35,20 @@ export function createSceneResources(model: ApartmentModel): SceneResources {
       roughness:
         key === 'wall'
           ? 0.92
-          : key === 'door_glass'
-            ? 0.36
-            : ['glass', 'showerglass', 'mirror', 'black'].includes(key)
-              ? 0.23
-              : 0.85,
-      metalness: ['dark', 'door_metal'].includes(key) ? 0.22 : 0,
+          : key === 'green_tile'
+            ? 0.22
+            : key === 'kitchen_wood'
+              ? 0.72
+              : key === 'kitchen_stone'
+                ? 0.45
+                : key === 'door_glass'
+                  ? 0.36
+                  : ['glass', 'showerglass', 'mirror', 'black'].includes(key)
+                    ? 0.23
+                    : 0.85,
+      metalness: key === 'kitchen_metal' ? 0.7 : ['dark', 'door_metal'].includes(key) ? 0.22 : 0,
+      emissive: key === 'kitchen_light' ? '#ffd89a' : '#000000',
+      emissiveIntensity: key === 'kitchen_light' ? 0.8 : 1,
       ...(key === 'door_glass' ? { map: glassRelief, bumpMap: glassRelief, bumpScale: 0.008 } : {}),
       transparent: opacity < 1,
       depthWrite: opacity === 1,
