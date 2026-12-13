@@ -3,6 +3,8 @@ import type { ModelPart } from '../model/types.ts';
 import { CUT_HEIGHT, isClipped } from './scene-resources.ts';
 import type { ViewMode } from './types.ts';
 
+export const PICK_LAYER = 1;
+
 export interface PickSurface {
   mesh: Mesh;
   part: ModelPart;
@@ -32,10 +34,18 @@ export function pickMeasurementSurface(
   const byMesh = new Map(candidates.map((surface) => [surface.mesh, surface]));
   for (const { mesh } of candidates) mesh.updateWorldMatrix(true, false);
   raycaster.setFromCamera(pointer, camera);
-  for (const hit of raycaster.intersectObjects(
-    candidates.map(({ mesh }) => mesh),
-    false,
-  )) {
+  const mask = raycaster.layers.mask;
+  raycaster.layers.enable(PICK_LAYER);
+  let hits;
+  try {
+    hits = raycaster.intersectObjects(
+      candidates.map(({ mesh }) => mesh),
+      false,
+    );
+  } finally {
+    raycaster.layers.mask = mask;
+  }
+  for (const hit of hits) {
     const surface = byMesh.get(hit.object as Mesh)!;
     if (!surface.cutCap && isClipped(surface.part, mode) && hit.point.y > cutHeight + 1e-7)
       continue;

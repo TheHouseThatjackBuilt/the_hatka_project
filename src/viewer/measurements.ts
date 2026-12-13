@@ -71,6 +71,7 @@ export function createMeasurements(
   let points: Vector3Tuple[] = [];
   let pinned = false;
   let snapshotKey = '';
+  let inactive = false;
   let disposed = false;
   let previousVisible = '';
   let distanceCache: { key: string; value: ReturnType<typeof regionsDistance> } | null = null;
@@ -143,19 +144,14 @@ export function createMeasurements(
 
   function update(camera: Camera, width: number, height: number) {
     if (disposed) return;
+    if (!enabled() && inactive) return;
+    inactive = !enabled();
     const availableTargets = [...targets.values()].filter((target) => visible(target.id));
     const visibilityKey = availableTargets.map((target) => target.id).join('|');
     if (previousVisible !== visibilityKey) {
       if (selectedIds.some((id) => targets.has(id) && !visible(id))) clear();
       previousVisible = visibilityKey;
     }
-    const surfaces: PickSurface[] = [];
-    meshes.forEach((mesh, index) => {
-      if (mesh) surfaces.push({ mesh, part: model.parts[index]! });
-    });
-    caps.forEach((mesh, index) => {
-      if (mesh) surfaces.push({ mesh, part: model.parts[index]!, cutCap: true });
-    });
     const pick = (position: Pointer | null) => {
       if (!position) return null;
       const rect = canvas.getBoundingClientRect();
@@ -172,6 +168,13 @@ export function createMeasurements(
         ((position.x - rect.left) / rect.width) * 2 - 1,
         1 - ((position.y - rect.top) / rect.height) * 2,
       );
+      const surfaces: PickSurface[] = [];
+      meshes.forEach((mesh, index) => {
+        if (mesh) surfaces.push({ mesh, part: model.parts[index]! });
+      });
+      caps.forEach((mesh, index) => {
+        if (mesh) surfaces.push({ mesh, part: model.parts[index]!, cutCap: true });
+      });
       return pickMeasurementSurface(
         camera,
         ndc,
@@ -453,6 +456,7 @@ export function createMeasurements(
       else select(command.id, command.slot);
     },
     setOptions(next: ViewerOptions) {
+      inactive = false;
       if (next.kitchenHeight !== options.kitchenHeight) {
         model = withKitchenHeight(sourceModel, next.kitchenHeight);
         targets.clear();

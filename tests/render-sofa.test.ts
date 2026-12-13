@@ -9,18 +9,13 @@ import { parseApartmentModel } from '../src/model/parse-model.ts';
 import { PLAN } from '../src/modeling/plan.ts';
 import { ApartmentScene } from '../src/viewer/ApartmentScene.tsx';
 import { DEFAULT_VIEWER_OPTIONS } from '../src/viewer/options.ts';
-import { pickMeasurementSurface } from '../src/viewer/measurement-picking.ts';
+import { pickMeasurementSurface, PICK_LAYER } from '../src/viewer/measurement-picking.ts';
 import { contactShadowLayout } from '../src/viewer/ContactShadows.tsx';
 import { regionsDistance, worldRegions } from '../src/model/measurement-math.ts';
-import type { ApartmentMesh } from '../src/viewer/types.ts';
-import {
-  studySource,
-  withSofa,
-  upholstered,
-  detailVisible,
-} from '../docs/assets/render-stage-1/sofa.ts';
-import { Cloth, SoftGeometry } from '../docs/assets/render-stage-1/fabric.tsx';
-import { withChairPose } from '../docs/assets/render-stage-1/placement.ts';
+import type { ApartmentMesh, ViewerOptions } from '../src/viewer/types.ts';
+import { withSofa, upholstered } from '../src/viewer/sofa.ts';
+import { SoftGeometry } from '../src/viewer/sofa-fabric.tsx';
+import { withChairPose } from './chair-placement.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 extend({
@@ -32,10 +27,9 @@ extend({
   PointLight: THREE.PointLight,
 });
 const original = buildApartment();
-const study = studySource(original);
-const fabric = withSofa(study, 'fabric');
+const fabric = withSofa(original);
 const sofa = fabric.parts.filter(upholstered);
-test('pilot keeps the plan footprint and original apartment, with the same envelope at both detail levels', () => {
+test('viewer keeps the plan footprint and original apartment, with the same envelope at both detail levels', () => {
   assert.equal(parseApartmentModel(fabric), fabric);
   assert.equal(sofa.length, 13);
   assert.equal(sofa.filter((p) => p.profile === 'seat').length, 3);
@@ -43,6 +37,10 @@ test('pilot keeps the plan footprint and original apartment, with the same envel
   assert.ok(Math.abs(target.size[0] - PLAN.living.sofaWidth) < 1e-8);
   assert.ok(Math.abs(target.size[2] - PLAN.living.sofaDepth) < 1e-8);
   assert.match(target.heightSource, /приближение/);
+  assert.ok(Math.abs(target.size[1] - 0.775) < 1e-8);
+  assert.equal(target.footprint.length, 1);
+  const legacy = { ...original, measurements: undefined };
+  assert.equal(withSofa(legacy), legacy);
   assert.equal(original.parts.length, 737);
   assert.deepEqual(original, buildApartment());
   assert.deepEqual(
@@ -65,21 +63,17 @@ test('pilot keeps the plan footprint and original apartment, with the same envel
     }
 });
 
-test('returning from the original or a cut restores every mesh, surface hit and caster', async (t) => {
+test('returning from a cut restores every mesh, surface hit and caster', async (t) => {
   const meshes: ApartmentMesh[] = [],
     caps: THREE.Mesh[] = [];
-  const snapshot = (model: typeof study, cutHeight = 1.05, furnitureVisible = true) => {
+  const snapshot = (model: typeof fabric, cutHeight = 1.05, furnitureVisible = true) => {
     const options = { ...DEFAULT_VIEWER_OPTIONS, cutHeight, furnitureVisible };
     return React.createElement(ApartmentScene, {
-      model: study,
+      model: fabric,
       presentation: model,
       meshes,
       caps,
       options,
-      detail: (p) =>
-        detailVisible(model, options) && upholstered(p)
-          ? React.createElement(Cloth, { part: p, neutral: false, environment: 0, overview: true })
-          : null,
     });
   };
   const renderer = await ReactThreeTestRenderer.create(snapshot(fabric));
@@ -96,10 +90,6 @@ test('returning from the original or a cut restores every mesh, surface hit and 
   };
   check();
   const floor = meshes.find((m) => m.userData.group === 'floor')!;
-  await renderer.update(snapshot(study));
-  assert.equal(shown().length, 10);
-  await renderer.update(snapshot(fabric));
-  check();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 8);
   camera.position.set(1, 3, 0.8);
   camera.up.set(0, 0, -1);
@@ -166,4 +156,76 @@ test('chair distance to the table follows the world placement and returns to the
     return gap.status === 'separated' ? Math.round(gap.distance * 1000) : gap.status;
   });
   assert.deepEqual(distances, ['overlapping', 318, 313, 'overlapping']);
+});
+
+test('instanced furniture retains individual surface IDs, visibility and shadow invalidation', async (t) => {
+  const meshes: ApartmentMesh[] = [],
+    caps: THREE.Mesh[] = [];
+  const scene = (options: Partial<ViewerOptions> = {}) =>
+    React.createElement(ApartmentScene, {
+      model: fabric,
+      meshes,
+      caps,
+      options: { ...DEFAULT_VIEWER_OPTIONS, ...options },
+    });
+  const renderer = await ReactThreeTestRenderer.create(scene());
+  t.after(() => renderer.unmount());
+  const group = renderer.scene.findByProps({ name: 'opaque-instances' }).instance as THREE.Group;
+  const light = renderer.scene.findByProps({ name: 'sunlight' }).instance as THREE.DirectionalLight;
+  assert.equal(light.shadow.autoUpdate, false);
+  assert.equal(light.shadow.needsUpdate, true);
+  const batches = group.children.slice() as THREE.InstancedMesh[];
+  assert.ok(batches.length > 0);
+  const proxies = [...meshes, ...caps].filter((m) => m?.layers.isEnabled(PICK_LAYER));
+  assert.equal(
+    batches.reduce((n, b) => n + b.count, 0),
+    proxies.length,
+  );
+  assert.ok(proxies.length - batches.length > 300);
+  assert.ok(proxies.every((m) => !m.layers.isEnabled(0)));
+  assert.ok(
+    meshes
+      .filter((m) => m.material.transparent || upholstered(m.userData))
+      .every((m) => m.layers.isEnabled(0)),
+  );
+  const chair = meshes.find(
+    (m) => m.userData.measurementId === 'dining-chair-south' && m.userData.shape === 'sphere',
+  )!;
+  assert.ok(proxies.includes(chair));
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 8);
+  camera.position.copy(chair.position);
+  camera.position.y += 2;
+  camera.up.set(0, 0, -1);
+  camera.lookAt(chair.position);
+  camera.updateMatrixWorld();
+  const ray = new THREE.Raycaster();
+  const pick = () =>
+    pickMeasurementSurface(
+      camera,
+      new THREE.Vector2(),
+      [{ mesh: chair, part: chair.userData }],
+      'cut',
+      ray,
+    );
+  assert.equal(pick()?.part.measurementId, 'dining-chair-south');
+  assert.equal(ray.layers.mask, 1);
+  light.shadow.needsUpdate = false;
+  await renderer.update(scene({ labelsVisible: false }));
+  assert.equal(light.shadow.needsUpdate, false);
+  assert.equal(group.children[0], batches[0]);
+  let disposed = 0;
+  for (const instance of batches) instance.addEventListener('dispose', () => disposed++);
+  await renderer.update(scene({ furnitureVisible: false }));
+  assert.equal(disposed, batches.length);
+  assert.equal(light.shadow.needsUpdate, true);
+  assert.equal(pick(), null);
+  assert.equal(chair.layers.mask, 1);
+  assert.ok(group.children.every((m) => !m.name.startsWith('instances/furniture/')));
+  await renderer.update(scene({ mode: 'full', interior: 'front' }));
+  assert.equal(renderer.scene.findByProps({ name: 'ceiling' }).instance.visible, true);
+  assert.equal(pick()?.part.measurementId, 'dining-chair-south');
+  const close = meshes.find((m) => m.userData.measurementId === 'sofa')!.geometry.index!.count;
+  await renderer.update(scene());
+  assert.equal(renderer.scene.findByProps({ name: 'ceiling' }).instance.visible, false);
+  assert.ok(meshes.find((m) => m.userData.measurementId === 'sofa')!.geometry.index!.count < close);
 });

@@ -28,6 +28,7 @@ export function createRoomLabels(layer: HTMLElement, rooms: RoomLabel[], invalid
   });
   const projected = new Vector3();
   let disposed = false;
+  let hidden = false;
   // Re-measure after the local font arrives, including on a cold first load.
   void document.fonts.ready.then(() => {
     if (!disposed) invalidate();
@@ -36,6 +37,8 @@ export function createRoomLabels(layer: HTMLElement, rooms: RoomLabel[], invalid
   function update(camera: Camera, width: number, height: number, mode: ViewMode, visible: boolean) {
     if (disposed) return;
     const enabled = visible && mode !== 'full' && width > 0 && height > 0;
+    if (!enabled && hidden) return;
+    hidden = !enabled;
     const scale = floorPixelScale(camera, width, height);
     const progress = Math.max(0, Math.min(1, (scale - 32) / 20));
     const secondaryOpacity = progress * progress * (3 - 2 * progress);

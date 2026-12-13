@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from './components/ui/Button.tsx';
+import { SegmentedControl } from './components/ui/SegmentedControl.tsx';
 import type { ViewerOptions, ViewMode } from './viewer/types.ts';
 import { ViewerToolbar } from './components/ViewerToolbar.tsx';
 import { ViewerViewport } from './components/ViewerViewport.tsx';
@@ -46,16 +48,35 @@ export function App() {
     writeKitchenHeight(window.localStorage, options.kitchenHeight);
   }, [options.kitchenHeight]);
   const measurementButtonRef = useRef<HTMLButtonElement>(null);
+  const [interior, setInterior] = useState<ViewerOptions['interior']>();
+  const view = useMemo<ViewerOptions>(
+    () =>
+      interior
+        ? {
+            ...options,
+            interior,
+            mode: 'full',
+            measurementTool: 'off',
+            furnitureVisible: true,
+            labelsVisible: false,
+          }
+        : options,
+    [options, interior],
+  );
   const onModeChange = useCallback((mode: ViewMode) => {
     setOptions((current) => ({ ...current, mode }));
   }, []);
   const { viewportRef, labelsRef, fitAreaRef, viewerRef, status, measurement } = useApartmentViewer(
-    options,
+    view,
     onModeChange,
   );
   const disabled = status !== 'ready';
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && interior) {
+        setInterior(undefined);
+        return;
+      }
       if (event.defaultPrevented || event.key !== 'Escape' || options.measurementTool === 'off')
         return;
       if (
@@ -72,22 +93,44 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [measurement, options.measurementTool]);
+  }, [measurement, options.measurementTool, interior]);
 
   return (
-    <main id="apartment-view" className="hatka-theme">
+    <main id="apartment-view" className="hatka-theme" data-interior={interior}>
       <header className="page-header">
         <h1>
-          Хатка <span>· 3D-модель квартиры</span>
+          Хатка <span>{interior ? '· Диван в гостиной' : '· 3D-модель квартиры'}</span>
         </h1>
-        <a
-          className="hatka-button hatka-button--secondary hatka-control--sm"
-          href={MODEL_DOWNLOAD_URL}
-          download
-          title="Исходный экспорт с кухней 950 мм, без пробных материалов и вариантов высоты"
-        >
-          Исходный GLB
-        </a>
+        <div className="view-actions">
+          <Button
+            size="sm"
+            disabled={disabled}
+            onClick={() => setInterior(interior ? undefined : 'front')}
+          >
+            {interior ? 'К квартире' : 'Диван'}
+          </Button>
+          {interior ? (
+            <SegmentedControl
+              size="sm"
+              label="Ракурс дивана"
+              options={[
+                { value: 'front', label: 'Спереди' },
+                { value: 'side', label: 'Сбоку' },
+              ]}
+              value={interior}
+              onValueChange={(v) => setInterior(v === 'side' ? 'side' : 'front')}
+            />
+          ) : (
+            <a
+              className="hatka-button hatka-button--secondary hatka-control--sm"
+              href={MODEL_DOWNLOAD_URL}
+              download
+              title="Исходный экспорт с прежним диваном и кухней 950 мм, без пробных материалов и вариантов высоты"
+            >
+              Исходный GLB
+            </a>
+          )}
+        </div>
       </header>
       <ViewerToolbar
         options={options}
@@ -102,7 +145,7 @@ export function App() {
         downloadUrl={MODEL_DOWNLOAD_URL}
       />
       <div className="viewer-fit-area" ref={fitAreaRef} aria-hidden="true" />
-      {status === 'ready' && (
+      {status === 'ready' && !interior && (
         <MeasurementPanel
           tool={options.measurementTool}
           snapshot={measurement}
@@ -115,18 +158,20 @@ export function App() {
           }}
         />
       )}
-      <ViewerFooter
-        mode={options.mode}
-        cutHeight={options.cutHeight}
-        disabled={disabled}
-        panMode={options.panMode}
-        onPanToggle={() => setOptions((current) => ({ ...current, panMode: !current.panMode }))}
-        onFit={() => viewerRef.current?.fit()}
-        onReset={() => viewerRef.current?.reset()}
-        onTop={() => viewerRef.current?.top()}
-        onRotate={(angle) => viewerRef.current?.rotate(angle)}
-        onZoom={(factor) => viewerRef.current?.zoom(factor)}
-      />
+      {!interior && (
+        <ViewerFooter
+          mode={options.mode}
+          cutHeight={options.cutHeight}
+          disabled={disabled}
+          panMode={options.panMode}
+          onPanToggle={() => setOptions((current) => ({ ...current, panMode: !current.panMode }))}
+          onFit={() => viewerRef.current?.fit()}
+          onReset={() => viewerRef.current?.reset()}
+          onTop={() => viewerRef.current?.top()}
+          onRotate={(angle) => viewerRef.current?.rotate(angle)}
+          onZoom={(factor) => viewerRef.current?.zoom(factor)}
+        />
+      )}
     </main>
   );
 }

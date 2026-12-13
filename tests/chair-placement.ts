@@ -1,5 +1,5 @@
-import type { ApartmentModel, ModelPart } from '../../../src/model/types.ts';
-import type { MeasurementTarget, PlanPoint } from '../../../src/model/measurement-types.ts';
+import type { ApartmentModel, ModelPart } from '../src/model/types.ts';
+import type { MeasurementTarget, PlanPoint } from '../src/model/measurement-types.ts';
 
 export const PLACEMENT_OBJECTS = ['sofa', 'dining-chair-south'] as const;
 export type PlacementObjectId = (typeof PLACEMENT_OBJECTS)[number];

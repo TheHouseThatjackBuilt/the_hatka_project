@@ -1,5 +1,5 @@
-import { Component, StrictMode, useLayoutEffect, type ReactNode } from 'react';
-import { createRoot, extend, useFrame, type RootState } from '@react-three/fiber';
+import { Component, StrictMode, useLayoutEffect, useMemo, type ReactNode } from 'react';
+import { createRoot, extend, useFrame, useThree, type RootState } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ApartmentScene } from './ApartmentScene.tsx';
 import { createCameraController, type CameraController } from './camera.ts';
@@ -13,6 +13,7 @@ import { PERFORMANCE_PROFILES, renderDpr } from './performance.ts';
 import { StudioEnvironment } from './StudioEnvironment.tsx';
 import { ContactShadows } from './ContactShadows.tsx';
 import { effectiveCutHeight, normalizeCutHeight } from './cut-height.ts';
+import { withSofa } from './sofa.ts';
 import type { MeasurementSnapshot } from './measurement-types.ts';
 
 extend({
@@ -61,20 +62,46 @@ function ViewerFrame({
   onReady(): void;
   onError(error: unknown): void;
 }) {
+  const set = useThree((state) => state.set);
+  const lens = useMemo(
+    () => Object.assign(new THREE.PerspectiveCamera(54, 1, 0.025, 50), { manual: true }),
+    [],
+  );
+  const interior = options.interior;
   useLayoutEffect(() => {
-    camera.setMode(options.mode, true);
-  }, [camera, options.mode]);
+    if (interior) camera.stop();
+    else camera.setMode(options.mode, true);
+    set({ camera: interior ? lens : camera.camera });
+  }, [camera, options.mode, interior, set, lens]);
   useLayoutEffect(() => {
     controls.setPanMode(options.panMode);
   }, [controls, options.panMode]);
   useFrame(() => {
     if (!viewport.clientWidth || !viewport.clientHeight) return;
     try {
-      camera.advance();
-      camera.update();
-      measurements.update(camera.camera, viewport.clientWidth, viewport.clientHeight);
+      if (interior) {
+        const front = interior === 'front';
+        lens.aspect = viewport.clientWidth / viewport.clientHeight;
+        lens.fov = THREE.MathUtils.radToDeg(
+          2 * Math.atan(Math.max(front ? 0.51 : 0.4, (front ? 0.9 : 0.6) / lens.aspect)),
+        );
+        if (front) {
+          lens.position.set(1.574, 1.14, 3.02);
+          lens.lookAt(1.574, 0.85, 0.48);
+        } else {
+          lens.position.set(1.96, 1.05, 2.04);
+          lens.lookAt(0.68, 0.65, 0.56);
+        }
+        lens.updateProjectionMatrix();
+        lens.updateMatrixWorld();
+      } else {
+        camera.advance();
+        camera.update();
+      }
+      const active = interior ? lens : camera.camera;
+      measurements.update(active, viewport.clientWidth, viewport.clientHeight);
       labels.update(
-        camera.camera,
+        active,
         viewport.clientWidth,
         viewport.clientHeight,
         options.mode,
@@ -93,13 +120,14 @@ function ViewerFrame({
 export function createViewer(
   viewport: HTMLElement,
   labelLayer: HTMLElement,
-  model: ApartmentModel,
+  source: ApartmentModel,
   initialOptions: ViewerOptions,
   onError: (error: unknown) => void,
   onMeasurement: (snapshot: MeasurementSnapshot) => void = () => {},
   getFitRect?: () => FitRect | undefined,
   onModeChange: (mode: ViewMode) => void = () => {},
 ): ViewerHandle {
+  const model = withSofa(source);
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.localClippingEnabled = true;
@@ -221,7 +249,7 @@ export function createViewer(
             {profile.contactShadows && options.furnitureVisible && (
               <ContactShadows
                 meshes={meshes}
-                revision={`${options.mode}:${effectiveCutHeight(options.mode, options.cutHeight)}:${options.kitchenHeight}`}
+                revision={`${options.mode}:${effectiveCutHeight(options.mode, options.cutHeight)}:${options.kitchenHeight}:${!!options.interior}`}
               />
             )}
             <ViewerFrame

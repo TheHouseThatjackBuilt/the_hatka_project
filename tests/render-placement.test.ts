@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildApartment } from '../src/modeling/build-apartment.ts';
 import { worldRegions } from '../src/model/measurement-math.ts';
-import { withChairPose } from '../docs/assets/render-stage-1/placement.ts';
+import { withChairPose } from './chair-placement.ts';
 
 test('placement base is the same immutable model', () => {
   const model = buildApartment();

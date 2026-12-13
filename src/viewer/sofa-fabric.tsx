@@ -125,20 +125,17 @@ function weave(shader: THREE.WebGLProgramParametersWithUniforms) {
       '#include <color_fragment>\n' + fabric,
     );
 }
-function neutralShader() {}
 export function Cloth({
   part,
-  neutral,
   environment,
   overview,
 }: {
   part: Upholstery;
-  neutral: boolean;
   environment: number;
   overview: boolean;
 }) {
   const cushion = part.profile === 'pillow' || part.profile === 'bolster';
-  const color = neutral ? '#e4ded0' : finishes[part.finish][1];
+  const color = finishes[part.finish][1];
   return (
     <React.Fragment>
       <SoftMesh args={[part, overview]} attach="geometry" />
@@ -147,14 +144,14 @@ export function Cloth({
         roughness={0.92}
         envMapIntensity={environment}
         defines={{
-          ...(part.finish === 'studyStripe' && !neutral ? { STRIPE: 1 } : {}),
+          ...(part.finish === 'studyStripe' ? { STRIPE: 1 } : {}),
           ...(cushion ? { PILLOW: 1 } : { MODULE: 1 }),
           ...(part.profile === 'seat'
             ? { SEAT: 1, ...(part.pos[0] < 1 ? { LEFT_SEAT: 1 } : {}) }
             : {}),
         }}
-        onBeforeCompile={neutral ? neutralShader : weave}
-        customProgramCacheKey={() => (neutral ? 'study-neutral' : 'study-cloth')}
+        onBeforeCompile={weave}
+        customProgramCacheKey={() => 'sofa-cloth'}
       />
     </React.Fragment>
   );

@@ -9,6 +9,7 @@ export type ViewMode = 'cut' | 'full' | 'top';
 export type ViewerStatus = 'loading' | 'ready' | 'error';
 
 export interface ViewerOptions {
+  interior?: 'front' | 'side';
   cutHeight: number;
   performanceProfile: PerformanceProfile;
   mode: ViewMode;

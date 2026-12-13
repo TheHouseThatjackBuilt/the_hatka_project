@@ -79,6 +79,28 @@ noscript {
 .page-header a {
   white-space: nowrap;
 }
+.view-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+#apartment-view[data-interior] {
+  background: linear-gradient(#cee1ea, #f3eee1 65%);
+}
+#apartment-view[data-interior] #ap-toolbar {
+  display: none;
+}
+#apartment-view[data-interior] #ap-scene {
+  pointer-events: none;
+}
+@media (max-width: 359px) {
+  #apartment-view[data-interior] .page-header h1 {
+    display: none;
+  }
+  .view-actions {
+    gap: var(--s-1);
+  }
+}
 #ap-toolbar {
   grid-row: 2;
   grid-column: 1;

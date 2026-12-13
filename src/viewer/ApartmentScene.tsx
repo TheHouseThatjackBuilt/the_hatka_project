@@ -8,6 +8,9 @@ import { createSceneResources, isClipped, type SceneResources } from './scene-re
 import { effectiveCutHeight } from './cut-height.ts';
 import { withKitchenHeight } from '../model/kitchen-height.ts';
 import { kitchenSurfaceShader } from './kitchen-surface.ts';
+import { batchPrimitives } from './instances.ts';
+import { detailVisible, upholstered } from './sofa.ts';
+import { Cloth } from './sofa-fabric.tsx';
 import {
   coveredFloorSurfaces,
   isCoveredFloor,
@@ -26,8 +29,6 @@ interface Props {
   model: ApartmentModel;
   /** Optional world-space snapshot. The base model still owns the shared resource pool. */
   presentation?: ApartmentModel;
-  /** Unit-sized geometry and material for a fully visible part, attached by R3F. */
-  detail?: (part: ModelPart) => ReactNode;
   options: ViewerOptions;
   meshes: ApartmentMesh[];
   caps?: THREE.Mesh[];
@@ -42,7 +43,7 @@ function PartMesh({
   resources,
   floor,
   hideFloorJoint,
-  detail,
+  showSofa,
 }: {
   part: ModelPart;
   originalIndex: number;
@@ -51,7 +52,7 @@ function PartMesh({
   resources: SceneResources;
   floor?: FloorPreviewResources;
   hideFloorJoint: boolean;
-  detail?: ReactNode;
+  showSofa: boolean;
 }) {
   const register = useCallback(
     (meshRef: ApartmentMesh | null) => {
@@ -80,6 +81,14 @@ function PartMesh({
     isClipped(part, options.mode) && part.pos[1] + part.size[1] / 2 > cutHeight + 1e-7;
   const hiddenWallFurniture =
     clipped && part.group === 'furniture' && part.pos[1] - part.size[1] / 2 >= cutHeight;
+  const detail =
+    showSofa && upholstered(part) ? (
+      <Cloth
+        part={part}
+        environment={PERFORMANCE_PROFILES[options.performanceProfile].environmentIntensity}
+        overview={!options.interior}
+      />
+    ) : null;
   return (
     <mesh
       key={detail ? 'detail' : 'primitive'}
@@ -90,7 +99,9 @@ function PartMesh({
       rotation={[0, part.rot, 0]}
       scale={part.size}
       castShadow={
-        part.group !== 'floor' && !['glass', 'showerglass', 'door_glass'].includes(part.mat)
+        part.group !== 'floor' &&
+        part.group !== 'ceiling' &&
+        !['glass', 'showerglass', 'door_glass'].includes(part.mat)
       }
       receiveShadow
       visible={!hiddenWallFurniture && !hideFloorJoint}
@@ -130,7 +141,6 @@ function PartMesh({
 export function ApartmentScene({
   model,
   presentation: snapshot,
-  detail,
   options,
   meshes,
   caps,
@@ -188,13 +198,32 @@ export function ApartmentScene({
   }, [allocated, environmentIntensity, floorResources]);
   const sunlightRef = useRef<THREE.DirectionalLight>(null);
   const targetRef = useRef<THREE.Group>(null);
+  const instances = useRef<THREE.Group>(null);
   useLayoutEffect(() => {
-    if (sunlightRef.current && targetRef.current) sunlightRef.current.target = targetRef.current;
-  }, [allocated?.resources, options.performanceProfile]);
+    if (!instances.current) return;
+    return batchPrimitives(instances.current, meshes, caps);
+  }, [allocated, meshes, caps, presentation, cutHeight, options.mode, options.furnitureVisible]);
+  useLayoutEffect(() => {
+    const light = sunlightRef.current;
+    if (!light || !targetRef.current) return;
+    light.target = targetRef.current;
+    // The light and the apartment are stationary during camera movement.
+    light.shadow.autoUpdate = false;
+    light.shadow.needsUpdate = true;
+  }, [
+    allocated,
+    presentation,
+    options.performanceProfile,
+    options.mode,
+    options.furnitureVisible,
+    options.interior,
+    cutHeight,
+  ]);
   if (floorError) throw new Error('Не удалось загрузить текстуру пола', { cause: floorError });
   if (!allocated || allocated.model !== model) return null;
   const { resources } = allocated;
   const { shadowMapSize } = PERFORMANCE_PROFILES[options.performanceProfile];
+  const showSofa = detailVisible(presentation, options);
   const groups = new Map<string, number[]>();
   presentation.parts.forEach((part, index) => {
     const indices = groups.get(part.group) ?? [];
@@ -204,6 +233,15 @@ export function ApartmentScene({
   return (
     <>
       <hemisphereLight args={[0xdce8f5, 0xbca88b, 1.25]} />
+      {options.interior && (
+        <pointLight
+          position={[1.45, 1.92, 0.52]}
+          color="#ffefdb"
+          intensity={2.2}
+          distance={4.5}
+          decay={2}
+        />
+      )}
       <directionalLight
         key={options.performanceProfile}
         name="sunlight"
@@ -251,14 +289,15 @@ export function ApartmentScene({
           key={groupName}
           name={groupName}
           visible={
-            groupName !== 'ceiling' && (groupName !== 'furniture' || options.furnitureVisible)
+            (groupName !== 'ceiling' || !!options.interior) &&
+            (groupName !== 'furniture' || options.furnitureVisible)
           }
         >
           {indices.map((index) => (
             <PartMesh
               key={index}
               part={presentation.parts[index]!}
-              detail={detail?.(presentation.parts[index]!)}
+              showSofa={showSofa}
               originalIndex={index}
               options={options}
               meshes={meshes}
@@ -312,6 +351,7 @@ export function ApartmentScene({
           );
         })}
       </group>
+      <group ref={instances} name="opaque-instances" />
       {children}
     </>
   );
