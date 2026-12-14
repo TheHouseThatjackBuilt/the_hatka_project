@@ -1,4 +1,5 @@
 import type { InteriorView, Lighting } from './interior.ts';
+import type { EditorState } from './editor.ts';
 import type { BufferGeometry, Mesh, MeshStandardMaterial } from 'three';
 import type { ModelPart } from '../model/types.ts';
 import type { MeasurementCommand, MeasurementTool } from './measurement-types.ts';
@@ -10,6 +11,7 @@ export type ViewMode = 'cut' | 'full' | 'top';
 export type ViewerStatus = 'loading' | 'ready' | 'error';
 
 export interface ViewerOptions {
+  editor?: EditorState;
   interior?: InteriorView;
   lighting?: Lighting;
   cutHeight: number;

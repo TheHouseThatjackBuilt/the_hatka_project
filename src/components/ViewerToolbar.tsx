@@ -23,6 +23,8 @@ interface ViewerToolbarProps {
   disabled: boolean;
   onChange(options: ViewerOptions): void;
   measurementButtonRef: Ref<HTMLButtonElement>;
+  editorButtonRef: Ref<HTMLButtonElement>;
+  onEditor(): void;
 }
 const VIEW_OPTIONS = VIEW_MODES.map(({ value }) => ({
   value,
@@ -34,6 +36,8 @@ export function ViewerToolbar({
   disabled,
   onChange,
   measurementButtonRef,
+  editorButtonRef,
+  onEditor,
 }: ViewerToolbarProps) {
   return (
     <div id="ap-toolbar" className="viewer-tools">
@@ -76,7 +80,31 @@ export function ViewerToolbar({
           Быстрее отключает тени; баланс и качество повышают чёткость изображения и теней.
         </span>
         <Button
+          ref={editorButtonRef}
+          className="editor-trigger"
+          disabled={disabled}
+          aria-expanded={!!options.editor?.active}
+          aria-controls={options.editor?.active ? 'object-editor' : undefined}
+          onClick={onEditor}
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 20l5-1 12-12-4-4L5 15zM14 6l4 4M4 20h15" />
+          </svg>
+          Редактор
+        </Button>
+        <Button
           ref={measurementButtonRef}
+          className="measurement-trigger"
           aria-expanded={options.measurementTool !== 'off'}
           aria-controls={options.measurementTool !== 'off' ? 'ap-measurement-panel' : undefined}
           aria-pressed={options.measurementTool !== 'off'}
@@ -84,6 +112,9 @@ export function ViewerToolbar({
           onClick={() =>
             onChange({
               ...options,
+              editor: options.editor?.active
+                ? { ...options.editor, active: false, selected: null, focus: undefined }
+                : options.editor,
               measurementTool: options.measurementTool === 'off' ? 'objects' : 'off',
             })
           }

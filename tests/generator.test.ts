@@ -19,7 +19,7 @@ const baseline = parseApartmentModel(
 );
 const currentBaseline = parseApartmentModel(
   JSON.parse(
-    readFileSync(new URL('./fixtures/apartment-living-2026-12-13.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('./fixtures/apartment-living-2026-12-14.json', import.meta.url), 'utf8'),
   ),
 );
 

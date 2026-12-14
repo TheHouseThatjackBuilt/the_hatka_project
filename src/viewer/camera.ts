@@ -26,6 +26,8 @@ export function createCameraController(
   let mode: ViewMode = 'cut';
   let pendingFit = false;
   let initialized = false;
+  let framed = true;
+  let previousArea: FitRect | undefined;
   let reducedMotion = false;
   type Pose = { angle: number; elevation: number; zoom: number; pan: Vector3 };
   let transition: { from: Pose; to: Pose; start: number } | null = null;
@@ -130,6 +132,7 @@ export function createCameraController(
 
   function panPixels(dx: number, dy: number, smooth = false) {
     if (!hasSize()) return;
+    framed = false;
     if (smooth && !reducedMotion) return queueGesture('pan', dx, dy);
     stop();
     movePan(dx, dy);
@@ -138,6 +141,7 @@ export function createCameraController(
 
   function zoomAt(factor: number, clientX?: number, clientY?: number) {
     if (!hasSize() || !Number.isFinite(factor) || factor <= 0) return;
+    framed = false;
     stop();
     const nextZoom = clampZoom(zoom * factor);
     if (clientX !== undefined && clientY !== undefined) {
@@ -151,7 +155,22 @@ export function createCameraController(
     requestRender();
   }
 
-  function fit(animated = false) {
+  function reframeEditor() {
+    if (framed) {
+      fit(true);
+      return;
+    }
+    // Keep a manually chosen zoom and the same point at the centre of the free area.
+    const next = getFitRect();
+    if (previousArea && next && hasSize()) {
+      panPixels(
+        next.left - previousArea.left + (next.width - previousArea.width) / 2,
+        next.top - previousArea.top + (next.height - previousArea.height) / 2,
+      );
+    }
+    previousArea = next;
+  }
+  function fit(animated = false, objectId?: string) {
     stop();
     const from = pose();
     if (!hasSize()) {
@@ -161,6 +180,29 @@ export function createCameraController(
     pendingFit = false;
     update();
     const requested = getFitRect();
+    previousArea = requested;
+    framed = !objectId;
+    // See the working face of the kitchen instead of the rear of its wall.
+    if (
+      objectId &&
+      mode !== 'top' &&
+      (objectId.startsWith('kitchen-') ||
+        objectId === 'oven' ||
+        objectId === 'hob' ||
+        objectId === 'fridge')
+    ) {
+      angle = [
+        'fridge',
+        'kitchen-return',
+        'kitchen-corner',
+        'kitchen-backsplash-return',
+        'kitchen-return-top',
+      ].includes(objectId)
+        ? -Math.PI / 2
+        : Math.PI;
+      elevation = 0.62;
+      update();
+    }
     const width = area.clientWidth,
       height = area.clientHeight;
     let rect: FitRect = { left: 0, top: 0, width, height };
@@ -180,6 +222,7 @@ export function createCameraController(
     for (const mesh of meshes) {
       if (!mesh.visible || !mesh.parent?.visible) continue;
       const part = mesh.userData;
+      if (objectId && part.measurementId !== objectId) continue;
       const bottom = part.pos[1] - part.size[1] / 2;
       const top = isClipped(part, mode)
         ? Math.min(getCutHeight(), part.pos[1] + part.size[1] / 2)
@@ -208,7 +251,7 @@ export function createCameraController(
       .addScaledVector(cameraRight, ((minX + maxX) * (camera.right - camera.left)) / 4)
       .addScaledVector(cameraUp, ((minY + maxY) * (camera.top - camera.bottom)) / 4);
     zoom = clampZoom(
-      (zoom * FIT_FILL) /
+      (zoom * (objectId?.length ? 0.64 : FIT_FILL)) /
         Math.max(
           (((maxX - minX) / 2) * width) / rect.width,
           (((maxY - minY) / 2) * height) / rect.height,
@@ -266,6 +309,7 @@ export function createCameraController(
   }
 
   function rotate(deltaAngle: number, deltaElevation = 0, smooth = false) {
+    framed = false;
     if (smooth && !reducedMotion) return queueGesture('rotate', deltaAngle, deltaElevation);
     stop();
     moveRotate(deltaAngle, deltaElevation);
@@ -291,6 +335,7 @@ export function createCameraController(
     panPixels,
     zoomAt,
     fit,
+    reframeEditor,
     reset,
     setMode,
     rotate,

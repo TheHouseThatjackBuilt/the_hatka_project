@@ -9,6 +9,7 @@ import { effectiveCutHeight } from './cut-height.ts';
 import { withKitchenHeight } from '../model/kitchen-height.ts';
 import { kitchenSurfaceShader } from './kitchen-surface.ts';
 import { batchPrimitives } from './instances.ts';
+import { hiddenPart, partColor } from './editor.ts';
 import { detailVisible, upholstered } from './sofa.ts';
 import { interiorGeometry } from './room-geometry.tsx';
 import { Foliage } from './foliage.tsx';
@@ -70,6 +71,7 @@ function PartMesh({
   const cutHeight = effectiveCutHeight(options.mode, options.cutHeight);
   const ledHeight =
     part.mat === 'green_tile' &&
+    !options.editor?.hidden.includes('kitchen-light') &&
     part.name.startsWith('Kitchen backsplash') &&
     (options.mode === 'full' ||
       cutHeight >= Math.round((part.pos[1] + part.size[1] / 2) * 100000) / 100000 - 0.014)
@@ -103,6 +105,8 @@ function PartMesh({
   const foliage =
     part.mat === 'leaf' || part.mat === 'leaf_dark' || part.name === 'Dining vase spray';
   const bulb = fixtureBrightness(part.mat, options.lighting);
+  const tint = partColor(part, options.editor);
+  const adjustedColor = useMemo(() => (tint ? new THREE.Color(tint) : undefined), [tint]);
   const detail = foliage ? (
     <Foliage
       part={part}
@@ -113,6 +117,7 @@ function PartMesh({
   ) : showSofa && upholstered(part) ? (
     <Cloth
       part={part}
+      tint={tint}
       environment={PERFORMANCE_PROFILES[options.performanceProfile].environmentIntensity}
       overview={!options.interior}
     />
@@ -136,6 +141,7 @@ function PartMesh({
       visible={
         !hiddenWallFurniture &&
         !hideFloorJoint &&
+        !hiddenPart(part, options.editor) &&
         (part.mat !== 'projection' ||
           options.lighting === 'cinema' ||
           options.interior === 'screen' ||
@@ -151,7 +157,7 @@ function PartMesh({
         ) : (
           <meshStandardMaterial
             name={material.name}
-            color={material.color}
+            color={adjustedColor ?? material.color}
             opacity={material.opacity}
             roughness={material.roughness}
             metalness={material.metalness}
@@ -250,6 +256,8 @@ export function ApartmentScene({
     options.furnitureVisible,
     !!options.interior,
     options.lighting,
+    options.editor?.hidden,
+    options.editor?.colors,
   ]);
   useLayoutEffect(() => {
     const light = sunlightRef.current;
@@ -266,6 +274,7 @@ export function ApartmentScene({
     options.furnitureVisible,
     !!options.interior,
     options.lighting,
+    options.editor?.hidden,
     cutHeight,
   ]);
   if (floorError) throw new Error('Не удалось загрузить текстуру пола', { cause: floorError });
@@ -310,6 +319,7 @@ export function ApartmentScene({
           .filter(
             (part) =>
               part.mat === 'kitchen_light' &&
+              !hiddenPart(part, options.editor) &&
               (options.mode === 'full' || part.pos[1] - part.size[1] / 2 < cutHeight),
           )
           .flatMap((strip) =>
@@ -370,6 +380,7 @@ export function ApartmentScene({
           if (
             part.shape !== 'box' ||
             part.mat === 'projection' ||
+            hiddenPart(part, options.editor) ||
             !['walls', 'furniture'].includes(part.group) ||
             bottom >= cutHeight - 1e-7 ||
             top <= cutHeight + 1e-7
@@ -377,23 +388,32 @@ export function ApartmentScene({
             return null;
           const capMaterial =
             part.group === 'walls' ? resources.capMaterial : resources.materials[part.mat];
+          const tint = partColor(part, options.editor);
           if (!capMaterial) throw new Error(`Unknown model material: ${part.mat}`);
           return (
             <mesh
-              key={index}
+              key={tint ? 'painted-' + index : index}
               ref={(mesh) => {
                 if (!caps) return;
                 if (mesh) caps[index] = mesh;
                 else delete caps[index];
               }}
               geometry={resources.geometries.box}
-              material={capMaterial}
+              material={tint ? undefined : capMaterial}
               position={[part.pos[0], cutHeight - 0.002, part.pos[2]]}
               rotation={[0, part.rot, 0]}
               scale={[part.size[0], 0.008, part.size[2]]}
               userData={{ group: part.group, sourceIndex: index }}
               visible={part.group !== 'furniture' || options.furnitureVisible}
-            />
+            >
+              {tint && (
+                <meshStandardMaterial
+                  color={tint}
+                  roughness={capMaterial.roughness}
+                  envMapIntensity={environmentIntensity}
+                />
+              )}
+            </mesh>
           );
         })}
       </group>

@@ -1,5 +1,5 @@
 import { frameInterior } from './interior.ts';
-import { Component, StrictMode, useLayoutEffect, useMemo, type ReactNode } from 'react';
+import { Component, StrictMode, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { createRoot, extend, useFrame, useThree, type RootState } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ApartmentScene } from './ApartmentScene.tsx';
@@ -15,6 +15,8 @@ import { StudioEnvironment } from './StudioEnvironment.tsx';
 import { ContactShadows } from './ContactShadows.tsx';
 import { effectiveCutHeight, normalizeCutHeight } from './cut-height.ts';
 import { withSofa } from './sofa.ts';
+import { catalog, type EditorObject } from './editor.ts';
+import { ObjectHighlight } from './ObjectHighlight.tsx';
 import type { MeasurementSnapshot } from './measurement-types.ts';
 
 extend({
@@ -74,6 +76,16 @@ function ViewerFrame({
     else camera.setMode(options.mode, true);
     set({ camera: interior ? lens : camera.camera });
   }, [camera, options.mode, interior, set, lens]);
+  const editorOpen = !!options.editor?.active;
+  const previousEditor = useRef(editorOpen);
+  useLayoutEffect(() => {
+    if (editorOpen !== previousEditor.current) camera.reframeEditor();
+    previousEditor.current = editorOpen;
+  }, [camera, editorOpen]);
+  const focus = options.editor?.focus;
+  useLayoutEffect(() => {
+    if (focus && !interior && options.editor?.active) camera.fit(true, focus.id);
+  }, [focus, camera]);
   useLayoutEffect(() => {
     controls.setPanMode(options.panMode);
   }, [controls, options.panMode]);
@@ -114,8 +126,13 @@ export function createViewer(
   onMeasurement: (snapshot: MeasurementSnapshot) => void = () => {},
   getFitRect?: () => FitRect | undefined,
   onModeChange: (mode: ViewMode) => void = () => {},
+  editorEvents?: {
+    onCatalog: (objects: EditorObject[]) => void;
+    onSelect: (id: string | null) => void;
+  },
 ): ViewerHandle {
   const model = withSofa(source);
+  editorEvents?.onCatalog(catalog(model, initialOptions.kitchenHeight));
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.localClippingEnabled = true;
@@ -163,6 +180,7 @@ export function createViewer(
       options,
       invalidate,
       onMeasurement,
+      editorEvents?.onSelect,
     );
     controls = bindCanvasControls(canvas, camera, measurements.interaction);
     observer = new ResizeObserver(resize);
@@ -239,7 +257,7 @@ export function createViewer(
               options.furnitureVisible && (
                 <ContactShadows
                   meshes={meshes}
-                  revision={`${options.mode}:${effectiveCutHeight(options.mode, options.cutHeight)}:${options.kitchenHeight}:${!!options.interior}`}
+                  revision={`${options.mode}:${effectiveCutHeight(options.mode, options.cutHeight)}:${options.kitchenHeight}:${!!options.interior}:${options.editor?.hidden.join(',') ?? ''}`}
                 />
               )}
             <ViewerFrame
@@ -252,6 +270,14 @@ export function createViewer(
               onReady={resolveReady}
               onError={fail}
             />
+            {options.editor?.active && !options.interior && (
+              <ObjectHighlight
+                meshes={meshes}
+                caps={caps}
+                options={options}
+                hovered={measurements.hovered}
+              />
+            )}
           </ApartmentScene>
         </SceneBoundary>
       </StrictMode>,
@@ -298,6 +324,8 @@ export function createViewer(
   return {
     ready,
     setOptions(next) {
+      if (next.kitchenHeight !== options.kitchenHeight)
+        editorEvents?.onCatalog(catalog(model, next.kitchenHeight));
       if (next.mode !== options.mode) resizeFit.cancel();
       options = { ...next, cutHeight: normalizeCutHeight(next.cutHeight) };
       if (!disposed) state?.setDpr(renderDpr(options.performanceProfile, window.devicePixelRatio));

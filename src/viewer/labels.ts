@@ -76,7 +76,7 @@ export function createRoomLabels(layer: HTMLElement, rooms: RoomLabel[], invalid
     for (const panel of layer
       .closest('#apartment-view')
       ?.querySelectorAll(
-        '.page-header, .viewer-view-panel, .viewer-settings-panel, .measurement-panel, #ap-camera, #ap-footer',
+        '.page-header, .viewer-view-panel, .viewer-settings-panel, .measurement-panel, .editor-panel, #ap-camera, #ap-footer',
       ) ?? []) {
       const rect = panel.getBoundingClientRect();
       if (rect.width && rect.height)

@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { ViewerHelp } from './ViewerHelp.tsx';
 
 interface ViewerFooterProps {
+  editing: boolean;
   mode: ViewMode;
   cutHeight: number;
   disabled: boolean;
@@ -54,6 +55,7 @@ function Action({
   );
 }
 export function ViewerFooter({
+  editing,
   mode,
   cutHeight,
   disabled,
@@ -114,7 +116,7 @@ export function ViewerFooter({
             ? `Потолки 2,70 м · разрез на ${formatCutHeight(cutHeight)} м`
             : MODE_TEXT[mode]}
         </StatusBadge>
-        <ViewerHelp ready={!disabled} />
+        <ViewerHelp ready={!disabled} editing={editing} />
       </footer>
     </>
   );

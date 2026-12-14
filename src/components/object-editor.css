@@ -1,0 +1,413 @@
+#apartment-view .editor-trigger {
+  color: #a3ead6;
+  border-color: #487d71;
+  background: #213e38;
+}
+#apartment-view .editor-trigger:is(:hover, [aria-expanded='true']) {
+  background: #9be2cc;
+  color: #122821;
+}
+#object-editor {
+  --editor-mint: #95e3cb;
+  --accent: var(--editor-mint);
+  background: #191d21fa;
+  width: clamp(280px, 23vw, 336px);
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  border-radius: 12px;
+  border-color: var(--border-strong);
+}
+#object-editor:has(.editor-detail) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.editor-head,
+.editor-line,
+.editor-bottom,
+.editor-row,
+.editor-actions,
+.editor-search,
+.editor-swatches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-width: 0;
+}
+.editor-head {
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.editor-head h2,
+.editor-panel h3 {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+.editor-head button:first-child {
+  padding-left: 0;
+  color: var(--editor-mint);
+}
+.editor-panel .hatka-button,
+.editor-panel button {
+  cursor: pointer;
+}
+.editor-filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  padding: 12px 16px 6px;
+}
+.editor-filters .hatka-select {
+  gap: 4px;
+}
+.editor-search {
+  color: var(--text-2);
+  background: var(--scene-bg-center);
+  border: 1px solid var(--border-strong);
+  padding: 5px 10px;
+  border-radius: var(--r-sm);
+}
+.editor-search:focus-within {
+  border-color: var(--editor-mint);
+}
+.editor-search input {
+  flex: 1;
+  background: none;
+  border: 0;
+  color: var(--text-1);
+  min-width: 0;
+  outline: none !important;
+}
+.editor-search input::placeholder {
+  color: var(--text-2);
+}
+.editor-scroll,
+.editor-detail {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #48535a transparent;
+  padding: 0 12px 12px;
+}
+.editor-line {
+  font-size: var(--font-sm);
+  color: var(--text-2);
+  margin: 10px 0;
+}
+.editor-line strong {
+  font-weight: 500;
+  color: var(--text-1);
+}
+.editor-line button {
+  font-size: var(--font-xs);
+  background: transparent;
+  color: inherit;
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+}
+.editor-line button:is(:hover, [aria-pressed='true']) {
+  background: #203f38;
+  color: var(--editor-mint);
+  border-color: #416c62;
+}
+.editor-scroll .editor-line {
+  margin-inline: 4px;
+}
+.editor-row {
+  padding: 3px 4px;
+  gap: 3px;
+  border-radius: var(--r-md);
+}
+.editor-row:hover,
+.editor-row:focus-within {
+  background: var(--surface-raised);
+}
+.editor-row[data-hidden='true'] .editor-preview {
+  opacity: 0.45;
+}
+.editor-row[data-hidden='true'] .hatka-button {
+  color: var(--editor-mint);
+}
+.editor-item {
+  padding: 3px 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  background: none;
+  border: none;
+  color: var(--text-1);
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  border-radius: 5px;
+}
+.editor-preview {
+  display: block;
+  width: 55px;
+  height: 46px;
+  flex: none;
+  border-radius: 7px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 80%, #cac5b9, #f2eee6 85%);
+}
+.editor-preview svg {
+  filter: drop-shadow(0 2px 1.1px #3a322331);
+}
+.editor-panel small,
+.editor-small,
+.editor-panel p,
+.editor-panel details {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--font-sm);
+  line-height: 1.5;
+}
+.editor-panel small {
+  margin-top: 3px;
+  font-size: var(--font-xs);
+}
+.editor-bottom {
+  border-top: 1px solid var(--border);
+  padding: 12px 16px;
+  color: var(--text-2);
+  font-size: var(--font-sm);
+  background: #1e2328;
+}
+.editor-bottom .hatka-button {
+  flex: none;
+}
+.editor-bottom small {
+  margin: 0;
+}
+.editor-detail {
+  padding: 14px 16px;
+}
+.editor-detail .editor-preview {
+  width: 100%;
+  height: clamp(110px, 18vh, 172px);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.editor-detail h3 {
+  margin-top: 4px;
+  font-size: 19px;
+}
+.editor-alert {
+  color: #f3be7b;
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.editor-actions {
+  margin-top: 14px;
+}
+.editor-actions .hatka-button {
+  flex: auto;
+}
+.editor-actions .hatka-button:first-child {
+  color: var(--editor-mint);
+  border-color: #406d61;
+  background: #213b35;
+}
+.editor-finish {
+  margin: 16px 0;
+  padding: 4px 0 16px;
+  border-block: 1px solid var(--border);
+}
+.editor-swatches {
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 4px;
+}
+.editor-swatches button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff36;
+  border-radius: 50%;
+  padding: 0;
+  outline-offset: 3px;
+}
+.editor-swatches button:is(:hover, [aria-pressed='true']) {
+  outline: 2px solid var(--editor-mint);
+}
+.editor-swatches button:focus-visible {
+  outline: 2px dashed white;
+}
+.editor-swatches svg {
+  color: white;
+  filter: drop-shadow(0 1px 2px #000c);
+}
+.editor-finish .hatka-button {
+  width: 100%;
+  margin-top: 14px;
+}
+.editor-panel dl {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+}
+.editor-panel dl div {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 6px;
+  background: var(--surface-2);
+  border-radius: 6px;
+  text-align: center;
+}
+.editor-panel dt {
+  color: var(--text-2);
+  font-size: 11px;
+}
+.editor-panel dd {
+  margin: 3px 0 0;
+  font-weight: 500;
+  font-size: 15px;
+}
+.editor-panel details {
+  margin: 12px 0;
+}
+.editor-panel summary {
+  cursor: pointer;
+}
+@media (max-width: 959px) and (min-height: 541px), (max-width: 639px) {
+  #apartment-view:has(.editor-panel) #ap-toolbar {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  #apartment-view:has(.editor-panel) .viewer-settings-panel {
+    display: contents;
+  }
+  #apartment-view:has(.editor-panel) .viewer-settings-panel > :not(.measurement-trigger) {
+    display: none;
+  }
+  #apartment-view:has(.editor-panel) .viewer-view-panel .hatka-segmented-option {
+    padding-inline: 4px;
+  }
+  #object-editor {
+    width: 100%;
+    height: min(38dvh, 345px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .editor-head {
+    padding: 4px 9px 4px 12px;
+  }
+  .editor-head h2 {
+    font-size: 15px;
+  }
+  .editor-filters {
+    display: flex;
+    gap: 6px;
+    padding: 5px 8px;
+    grid-row: 2;
+    align-self: start;
+  }
+  .editor-filters .hatka-select-label {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .editor-filters .hatka-select {
+    flex: 1.3;
+  }
+  .editor-search {
+    flex: 1;
+    padding: 5px 6px;
+    gap: 4px;
+  }
+  .editor-filters .hatka-select-trigger {
+    padding-inline: 7px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .editor-filters .hatka-select-trigger span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .editor-scroll {
+    margin-top: 42px;
+    grid-row: 2;
+    grid-column: 1;
+    padding-inline: 8px;
+  }
+  .editor-filters {
+    grid-column: 1;
+  }
+  .editor-line {
+    margin-block: 4px;
+  }
+  .editor-bottom {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+  .editor-bottom small {
+    display: inline;
+    margin-left: 6px;
+  }
+  .editor-detail {
+    padding: 8px 12px;
+  }
+  .editor-intro {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .editor-intro .editor-preview {
+    width: 80px;
+    height: 57px;
+    margin: 0;
+  }
+  .editor-detail h3 {
+    font-size: 16px;
+  }
+  .editor-actions {
+    margin-top: 6px;
+  }
+  .editor-finish {
+    margin-block: 8px;
+    padding: 0 0 9px;
+  }
+  .editor-finish .hatka-button {
+    margin-top: 7px;
+  }
+}
+@media (max-height: 540px) and (min-width: 640px) {
+  #object-editor {
+    width: 240px;
+  }
+  .editor-head,
+  .editor-bottom,
+  .editor-filters {
+    padding: 4px 8px;
+  }
+  .editor-filters .hatka-select-label {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .editor-filters {
+    gap: 4px;
+  }
+  .editor-detail .editor-preview {
+    height: 74px;
+  }
+  .editor-swatches {
+    gap: 6px;
+  }
+}
+@media (max-height: 680px) and (max-width: 639px) {
+  #object-editor {
+    height: min(45dvh, 274px);
+  }
+}

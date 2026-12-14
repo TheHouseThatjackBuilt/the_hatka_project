@@ -3,22 +3,30 @@ import { parseApartmentModel } from '../model/parse-model.ts';
 import type { ViewerHandle, ViewerOptions, ViewerStatus, ViewMode } from '../viewer/types.ts';
 import { EMPTY_MEASUREMENT_SNAPSHOT } from '../viewer/measurement-types.ts';
 import type { MeasurementSnapshot } from '../viewer/measurement-types.ts';
+import type { EditorObject } from '../viewer/editor.ts';
 
-export function useApartmentViewer(options: ViewerOptions, onModeChange: (mode: ViewMode) => void) {
+export function useApartmentViewer(
+  options: ViewerOptions,
+  onModeChange: (mode: ViewMode) => void,
+  onSelect: (id: string | null) => void,
+) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
   const fitAreaRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<ViewerHandle | null>(null);
   const latestOptions = useRef(options);
   const latestModeChange = useRef(onModeChange);
+  const [objects, setObjects] = useState<EditorObject[]>([]);
+  const selectRef = useRef(onSelect);
   const [status, setStatus] = useState<ViewerStatus>('loading');
   const [measurement, setMeasurement] = useState<MeasurementSnapshot>(EMPTY_MEASUREMENT_SNAPSHOT);
 
   useEffect(() => {
     latestOptions.current = options;
     latestModeChange.current = onModeChange;
+    selectRef.current = onSelect;
     viewerRef.current?.setOptions(options);
-  }, [options, onModeChange]);
+  }, [options, onModeChange, onSelect]);
 
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -64,6 +72,14 @@ export function useApartmentViewer(options: ViewerOptions, onModeChange: (mode: 
             };
           },
           (mode) => latestModeChange.current(mode),
+          {
+            onCatalog: (items) => {
+              if (!abort.signal.aborted) setObjects(items);
+            },
+            onSelect: (id) => {
+              if (!abort.signal.aborted) selectRef.current(id);
+            },
+          },
         );
         viewerRef.current = activeViewer;
         await activeViewer.ready;
@@ -86,5 +102,5 @@ export function useApartmentViewer(options: ViewerOptions, onModeChange: (mode: 
     };
   }, []);
 
-  return { viewportRef, labelsRef, fitAreaRef, viewerRef, status, measurement };
+  return { viewportRef, labelsRef, fitAreaRef, viewerRef, status, measurement, objects };
 }
