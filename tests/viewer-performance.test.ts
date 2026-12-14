@@ -128,4 +128,23 @@ test('launch preferences handle valid, missing, invalid, and blocked storage', (
   assert.doesNotThrow(() => writeAutoLaunch(true, blockedStorage));
   assert.doesNotThrow(() => writeGraphicsProfile('quality', undefined));
   assert.doesNotThrow(() => writeAutoLaunch(true, undefined));
+
+  const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() {
+      throw new DOMException('Access is denied', 'SecurityError');
+    },
+  });
+  try {
+    assert.deepEqual(readLaunchPreferences(), DEFAULT_LAUNCH_PREFERENCES);
+    assert.doesNotThrow(() => writeGraphicsProfile('quality'));
+    assert.doesNotThrow(() => writeAutoLaunch(true));
+  } finally {
+    if (originalDescriptor) {
+      Object.defineProperty(globalThis, 'localStorage', originalDescriptor);
+    } else {
+      Reflect.deleteProperty(globalThis, 'localStorage');
+    }
+  }
 });

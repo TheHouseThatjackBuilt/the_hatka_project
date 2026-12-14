@@ -239,8 +239,8 @@ export function createViewer(
     undefined,
     () => effectiveCutHeight(options.mode, options.cutHeight),
     {
-      partCutAtPose(_part, index, pose) {
-        if (options.mode !== 'auto') return undefined;
+      cutAtPose(pose) {
+        if (options.mode !== 'auto') return () => undefined;
         const evaluated = evaluateAutoWallCut(
           wallCutIndex,
           {
@@ -249,7 +249,7 @@ export function createViewer(
           },
           autoCut,
         );
-        return evaluated.isPartCut(index) ? AUTO_CUT_HEIGHT : undefined;
+        return (index) => (evaluated.isPartCut(index) ? AUTO_CUT_HEIGHT : undefined);
       },
       preferredNormal(objectId) {
         return wallCutIndex.preferredNormalByObjectId.get(objectId);

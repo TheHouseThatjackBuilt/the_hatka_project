@@ -14,7 +14,11 @@ export const DEFAULT_LAUNCH_PREFERENCES: LaunchPreferences = {
 };
 
 function defaultStorage(): Pick<Storage, 'getItem' | 'setItem'> | undefined {
-  return typeof localStorage === 'undefined' ? undefined : localStorage;
+  try {
+    return typeof localStorage === 'undefined' ? undefined : localStorage;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

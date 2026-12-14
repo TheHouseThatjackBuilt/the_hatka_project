@@ -37,13 +37,19 @@ function highlight(parent: THREE.Group, selected: boolean) {
     options: ViewerOptions,
   ) {
     let autoClip: number | undefined;
-    if (id && options.mode === 'auto') {
-      for (const mesh of meshes) {
-        if (mesh?.userData.measurementId === id && isWorldVisible(mesh)) {
+    let visibleMask = '';
+    if (id) {
+      for (let i = 0; i < meshes.length; i++) {
+        const mesh = meshes[i];
+        if (mesh?.userData.measurementId !== id || !isWorldVisible(mesh)) continue;
+        const cap = caps[i];
+        const hasCap = !!cap && isWorldVisible(cap);
+        visibleMask += `${i}${hasCap ? 'c' : ','};`;
+        if (options.mode === 'auto' && !Array.isArray(mesh.material)) {
           const constant = mesh.material.clippingPlanes?.[0]?.constant;
-          autoClip =
-            constant !== undefined && constant < UNCLIPPED_CUT_HEIGHT - 1 ? constant : undefined;
-          break;
+          if (constant !== undefined && constant < UNCLIPPED_CUT_HEIGHT - 1) {
+            autoClip = autoClip === undefined ? constant : Math.min(autoClip, constant);
+          }
         }
       }
     }
@@ -53,11 +59,11 @@ function highlight(parent: THREE.Group, selected: boolean) {
         : options.mode === 'full'
           ? undefined
           : effectiveCutHeight(options.mode, options.cutHeight);
-    const key = `${id ?? ''}:${cut ?? 'full'}`;
+    const key = `${id ?? ''}:${cut ?? 'full'}:${visibleMask}`;
     if (lastKey === key) return;
     lastKey = key;
     container.clear();
-    if (!id) return;
+    if (!id || !visibleMask) return;
     if (cut !== undefined) {
       plane.constant = cut;
       fill.clippingPlanes = [plane];

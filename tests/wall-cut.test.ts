@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { buildApartment } from '../src/modeling/build-apartment.ts';
 import { PLAN } from '../src/modeling/plan.ts';
 import { ApartmentScene, type SceneAutoCutController } from '../src/viewer/ApartmentScene.tsx';
+import { createCameraController } from '../src/viewer/camera.ts';
+import { ObjectHighlight } from '../src/viewer/ObjectHighlight.tsx';
 import { DEFAULT_VIEWER_OPTIONS } from '../src/viewer/options.ts';
 import { AUTO_CUT_HEIGHT, UNCLIPPED_CUT_HEIGHT } from '../src/viewer/cut-height.ts';
 import { pickMeasurementSurface, PICK_LAYER } from '../src/viewer/measurement-picking.ts';
@@ -714,4 +716,111 @@ test('pickMeasurementSurface respects standing walls, cut walls and cutCap snapp
   standingMaterial.dispose();
   cutMaterial.dispose();
   capMaterial.dispose();
+});
+
+test('ObjectHighlight clears selection highlight when imperative auto-cut hides the selected cabinet', async (t) => {
+  const meshes: ApartmentMesh[] = [];
+  const caps: THREE.Mesh[] = [];
+  const autoCutControllerRef: { current: SceneAutoCutController | null } = { current: null };
+  const northCut = evaluateAutoWallCut(wallCutIndex, {
+    camDir: [0, -1],
+    aim: [4.8, 1.5],
+    zoom: 1,
+    selectedObjectId: 'kitchen-upper-1',
+  });
+  const southCut = evaluateAutoWallCut(wallCutIndex, {
+    camDir: [0, 1],
+    aim: [4.8, 1.5],
+    zoom: 1,
+  });
+
+  const options = {
+    ...DEFAULT_VIEWER_OPTIONS,
+    mode: 'auto' as const,
+    editor: {
+      active: true,
+      selected: 'kitchen-upper-1',
+      hidden: [] as string[],
+      colors: {} as Record<string, string>,
+    },
+  };
+
+  const renderer = await ReactThreeTestRenderer.create(
+    React.createElement(
+      ApartmentScene,
+      { model, options, autoCut: northCut, autoCutControllerRef, meshes, caps },
+      React.createElement(ObjectHighlight, {
+        meshes,
+        caps,
+        options,
+        hovered: () => null,
+      }),
+    ),
+  );
+  t.after(() => renderer.unmount());
+
+  await renderer.advanceFrames(2, 0.016);
+  const highlights = renderer.scene.findByProps({ name: 'editor-highlights' })
+    .instance as THREE.Group;
+  const selectionGroup = () =>
+    highlights.children.find((child) => child.name === 'editor-selection') as THREE.Group;
+  assert.ok(selectionGroup(), 'Expected editor-selection group on editor-highlights');
+  assert.ok(selectionGroup().children.length > 0, 'Expected visible highlight on North pose');
+
+  assert.ok(autoCutControllerRef.current);
+  autoCutControllerRef.current.applyAutoCut(southCut);
+  await renderer.advanceFrames(2, 0.016);
+  assert.equal(
+    selectionGroup().children.length,
+    0,
+    'Expected highlight to clear once auto-cut hides kitchen-upper-1',
+  );
+
+  autoCutControllerRef.current.applyAutoCut(northCut);
+  await renderer.advanceFrames(2, 0.016);
+  assert.ok(
+    selectionGroup().children.length > 0,
+    'Expected highlight to return when kitchen-upper-1 becomes visible again',
+  );
+});
+
+test('camera.fit evaluates auto-cut once per pose instead of per mesh', async (t) => {
+  const meshes: ApartmentMesh[] = [];
+  const renderer = await ReactThreeTestRenderer.create(
+    React.createElement(ApartmentScene, {
+      model,
+      options: { ...DEFAULT_VIEWER_OPTIONS, mode: 'auto' },
+      meshes,
+    }),
+  );
+  t.after(() => renderer.unmount());
+
+  let poseCalls = 0;
+  let lookupCalls = 0;
+  const controller = createCameraController(
+    {
+      clientWidth: 1200,
+      clientHeight: 700,
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 1200, height: 700 }),
+    },
+    meshes,
+    () => {},
+    undefined,
+    undefined,
+    undefined,
+    {
+      cutAtPose(pose) {
+        poseCalls += 1;
+        const evaluated = evaluateAutoWallCut(wallCutIndex, pose);
+        return (index) => {
+          lookupCalls += 1;
+          return evaluated.isPartCut(index) ? AUTO_CUT_HEIGHT : undefined;
+        };
+      },
+    },
+  );
+
+  controller.fit();
+  assert.equal(poseCalls, 1);
+  assert.equal(lookupCalls, meshes.length);
 });

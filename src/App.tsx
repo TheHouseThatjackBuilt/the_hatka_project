@@ -77,7 +77,11 @@ export function App() {
   }, [options.flooring]);
   useEffect(() => {
     if (options.kitchenHeight === undefined) return;
-    writeKitchenHeight(window.localStorage, options.kitchenHeight);
+    try {
+      writeKitchenHeight(window.localStorage, options.kitchenHeight);
+    } catch {
+      /* Keep the in-memory choice. */
+    }
   }, [options.kitchenHeight]);
   const measurementButtonRef = useRef<HTMLButtonElement>(null);
   const editorButtonRef = useRef<HTMLButtonElement>(null);

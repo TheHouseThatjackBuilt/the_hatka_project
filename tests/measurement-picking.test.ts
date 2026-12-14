@@ -1,7 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BoxGeometry, Mesh, MeshBasicMaterial, Group, OrthographicCamera, Vector2 } from 'three';
-import { pickMeasurementSurface } from '../src/viewer/measurement-picking.ts';
+import {
+  BoxGeometry,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  OrthographicCamera,
+  Plane,
+  Vector2,
+  Vector3,
+} from 'three';
+import { isPickedPointVisible, pickMeasurementSurface } from '../src/viewer/measurement-picking.ts';
+import { AUTO_CUT_HEIGHT, UNCLIPPED_CUT_HEIGHT } from '../src/viewer/cut-height.ts';
 import type { ModelPart } from '../src/model/types.ts';
 
 test('picking maps custom-height cut caps and discards clipped wall hits above them', () => {
@@ -58,5 +69,83 @@ test('picking maps custom-height cut caps and discards clipped wall hits above t
   } finally {
     geometry.dispose();
     material.dispose();
+  }
+});
+
+test('isPickedPointVisible drops points invalidated by auto-cut hiding or clipping', () => {
+  const geometry = new BoxGeometry(1, 1, 1);
+  const standingPlane = new Plane(new Vector3(0, -1, 0), UNCLIPPED_CUT_HEIGHT);
+  const cutPlane = new Plane(new Vector3(0, -1, 0), AUTO_CUT_HEIGHT);
+  const wallMaterial = new MeshStandardMaterial({ clippingPlanes: [standingPlane] });
+  const cabinetMaterial = new MeshStandardMaterial({ clippingPlanes: [standingPlane] });
+  const capMaterial = new MeshStandardMaterial();
+  const wallPart: ModelPart = {
+    name: 'wall',
+    shape: 'box',
+    pos: [0, 1.35, 0],
+    size: [2, 2.7, 0.2],
+    rot: 0,
+    mat: 'wall',
+    group: 'walls',
+    measurementId: 'wall',
+  };
+  const cabinetPart: ModelPart = {
+    name: 'cabinet',
+    shape: 'box',
+    pos: [0, 1.8, 0],
+    size: [1, 0.8, 0.4],
+    rot: 0,
+    mat: 'wood',
+    group: 'furniture',
+    measurementId: 'kitchen-upper-1',
+  };
+  const wallMesh = new Mesh(geometry, wallMaterial);
+  const cabinetMesh = new Mesh(geometry, cabinetMaterial);
+  const capMesh = new Mesh(geometry, capMaterial);
+  capMesh.userData = { group: 'walls', sourceIndex: 0, cutHeight: AUTO_CUT_HEIGHT };
+
+  try {
+    const highWallPoint = {
+      mesh: wallMesh,
+      part: wallPart,
+      coord: [0, 2.0, 0] as [number, number, number],
+    };
+    const lowWallPoint = {
+      mesh: wallMesh,
+      part: wallPart,
+      coord: [0, 0.15, 0] as [number, number, number],
+    };
+    const cabinetPoint = {
+      mesh: cabinetMesh,
+      part: cabinetPart,
+      coord: [0, 1.8, 0] as [number, number, number],
+    };
+    const capPoint = {
+      mesh: capMesh,
+      part: wallPart,
+      cutCap: true,
+      coord: [0, AUTO_CUT_HEIGHT, 0] as [number, number, number],
+    };
+
+    assert.equal(isPickedPointVisible(highWallPoint, 'auto'), true);
+    wallMaterial.clippingPlanes = [cutPlane];
+    assert.equal(isPickedPointVisible(highWallPoint, 'auto'), false);
+    assert.equal(isPickedPointVisible(lowWallPoint, 'auto'), true);
+
+    assert.equal(isPickedPointVisible(cabinetPoint, 'auto'), true);
+    cabinetMesh.visible = false;
+    assert.equal(isPickedPointVisible(cabinetPoint, 'auto'), false);
+
+    assert.equal(isPickedPointVisible(capPoint, 'auto', undefined, [capMesh]), true);
+    assert.equal(isPickedPointVisible(capPoint, 'auto', undefined, []), false);
+    capMesh.visible = false;
+    assert.equal(isPickedPointVisible(capPoint, 'auto', undefined, [capMesh]), false);
+    capMesh.visible = true;
+    assert.equal(isPickedPointVisible(capPoint, 'full', undefined, [capMesh]), false);
+  } finally {
+    geometry.dispose();
+    wallMaterial.dispose();
+    cabinetMaterial.dispose();
+    capMaterial.dispose();
   }
 });

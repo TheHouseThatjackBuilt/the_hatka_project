@@ -1,6 +1,6 @@
 import { OrthographicCamera, Vector3 } from 'three';
+import { UNCLIPPED_CUT_HEIGHT } from './cut-height.ts';
 import { CUT_HEIGHT, isClipped } from './scene-resources.ts';
-import type { ModelPart } from '../model/types.ts';
 import type { ApartmentMesh, FitRect, ViewMode, Viewport } from './types.ts';
 import type { AutoCutPose } from './wall-cut.ts';
 
@@ -10,7 +10,7 @@ const FIT_FILL = 0.88;
 const clampZoom = (value: number) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
 
 export interface CameraAutoCutHooks {
-  partCutAtPose(part: ModelPart, index: number, pose: AutoCutPose): number | undefined;
+  cutAtPose(pose: AutoCutPose): (index: number) => number | undefined;
   preferredNormal?(objectId: string): readonly [number, number] | undefined;
 }
 
@@ -270,20 +270,25 @@ export function createCameraController(
       minY = Infinity,
       maxY = -Infinity;
     const corner = new Vector3();
-    const poseForFit = mode === 'auto' ? getViewPose() : undefined;
+    const partCutAtFit =
+      mode === 'auto' && autoCutHooks ? autoCutHooks.cutAtPose(getViewPose()) : undefined;
     for (let index = 0; index < meshes.length; index++) {
       const mesh = meshes[index];
       if (!mesh) continue;
       const part = mesh.userData;
       if (objectId && part.measurementId !== objectId) continue;
-      const partCut =
-        mode === 'auto'
-          ? autoCutHooks
-            ? autoCutHooks.partCutAtPose(part, index, poseForFit!)
-            : mesh.material.clippingPlanes?.[0]?.constant
-          : isClipped(part, mode)
-            ? getCutHeight()
-            : undefined;
+      let partCut: number | undefined;
+      if (mode === 'auto') {
+        if (partCutAtFit) {
+          partCut = partCutAtFit(index);
+        } else {
+          const constant = mesh.material.clippingPlanes?.[0]?.constant;
+          partCut =
+            constant !== undefined && constant < UNCLIPPED_CUT_HEIGHT - 1 ? constant : undefined;
+        }
+      } else if (isClipped(part, mode)) {
+        partCut = getCutHeight();
+      }
       if (
         (!mesh.visible || !mesh.parent?.visible) &&
         !(objectId && mode === 'auto' && autoCutHooks && partCut === undefined)
