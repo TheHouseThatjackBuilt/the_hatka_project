@@ -8,6 +8,7 @@ import { buildApartment } from '../src/modeling/build-apartment.ts';
 import type { ApartmentModel } from '../src/model/types.ts';
 import { ApartmentScene } from '../src/viewer/ApartmentScene.tsx';
 import { createCameraController } from '../src/viewer/camera.ts';
+import { FoliageGeometry } from '../src/viewer/foliage.tsx';
 import { DEFAULT_VIEWER_OPTIONS } from '../src/viewer/options.ts';
 import { effectiveCutHeight } from '../src/viewer/cut-height.ts';
 import type { ApartmentMesh, FitRect, ViewerOptions } from '../src/viewer/types.ts';
@@ -85,7 +86,9 @@ test('adjustable cut preserves meshes, updates caps and fit, and top retains its
         if (mesh.userData.group === 'furniture')
           assert.equal(
             mesh.visible,
-            mode === 'full' || mesh.userData.pos[1] - mesh.userData.size[1] / 2 < effective,
+            mesh.userData.mat !== 'projection' &&
+              (mode === 'full' ||
+                mesh.userData.pos[1] - mesh.userData.size[1] / 2 < effective - 1e-7),
           );
       });
       caps.forEach((cap, index) => {
@@ -155,10 +158,14 @@ test('all model objects retain geometry, materials and transforms in R3F scene',
     assert.deepEqual(mesh.position.toArray(), part.pos);
     assert.deepEqual(mesh.scale.toArray(), part.size);
     assert.equal(mesh.rotation.y, part.rot);
-    assert.equal(
-      `#${mesh.material.color.getHexString()}`,
-      part.mat === 'wall' ? '#f2eee8' : material[1],
-    );
+    if (mesh.geometry instanceof FoliageGeometry) {
+      assert.ok(mesh.material.vertexColors);
+      assert.equal(mesh.geometry.attributes.position!.count, mesh.geometry.attributes.color!.count);
+    } else
+      assert.equal(
+        `#${mesh.material.color.getHexString()}`,
+        part.mat === 'wall' ? '#f2eee8' : material[1],
+      );
     if (part.mat === 'wall') {
       assert.equal(mesh.material.roughness, 0.92);
       assert.equal(mesh.material.metalness, 0);
@@ -575,16 +582,19 @@ test('mount and remount dispose each resource once and allocate fresh resources'
   try {
     const meshes: ApartmentMesh[] = [];
     const options = { ...DEFAULT_VIEWER_OPTIONS };
+    const foliageCount = model.parts.filter(
+      (p) => p.mat === 'leaf' || p.mat === 'leaf_dark' || p.name === 'Dining vase spray',
+    ).length;
     for (let mount = 0; mount < 2; mount++) {
       const renderer = await ReactThreeTestRenderer.create(
         React.createElement(React.StrictMode, null, sceneElement(model, options, meshes)),
       );
-      assert.equal(new Set(meshes.map((mesh) => mesh.geometry)).size, 3);
+      assert.equal(new Set(meshes.map((mesh) => mesh.geometry)).size, 3 + foliageCount);
       assert.ok(meshes.every((mesh) => !geometries.has(mesh.geometry)));
       await renderer.unmount();
       assert.equal(meshes.filter(Boolean).length, 0);
     }
-    assert.equal(geometries.size, 6);
+    assert.equal(geometries.size, 2 * (3 + foliageCount));
     assert.equal(
       materials.size,
       2 * (model.parts.length + Object.keys(model.materials).length + 1),

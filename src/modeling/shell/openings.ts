@@ -21,7 +21,11 @@ export function createArchitecture(model: ModelBuilder) {
       box(`${name} jamb`, x, z - 0.045, 0.05, 0.09, head - sill, 'white', sill, 'windows');
     for (const h of [sill, head - 0.05])
       box(`${name} rail`, a, z - 0.045, b - a, 0.09, 0.05, 'white', h, 'windows');
-    const count = Math.max(2, roundTo((b - a) / 0.65));
+    // Two panes on views 8 and 12. The opening and sill are unchanged.
+    const count =
+      name === 'North window 1' || name === 'North window 2'
+        ? 2
+        : Math.max(2, roundTo((b - a) / 0.65));
     for (let i = 1; i < count; i++)
       box(
         `${name} mullion`,

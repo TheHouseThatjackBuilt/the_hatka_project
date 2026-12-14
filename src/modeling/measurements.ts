@@ -8,8 +8,10 @@ import { makeMeasurementTarget } from './core/measurement-target.ts';
 import { PLAN } from './plan.ts';
 import { CEILING_HEIGHT } from './core/builder.ts';
 import { DOOR_ASSEMBLIES } from './shell/doors.ts';
+import { PET_BOWL_XS } from './rooms/living-room.ts';
 
 const PLAN_SOURCE = 'габарит геометрии по проектному плану; декоративные детали схематичны';
+const RENDER = 'приближение по рендерам кухни-гостиной, 13.12.2026';
 const SCHEMATIC = 'схематичная геометрия модели';
 /** Explicit generation-time selectors. Runtime selection only uses serialized IDs. */
 export function buildMeasurements(parts: ModelPart[]): ModelMeasurements {
@@ -32,7 +34,7 @@ export function buildMeasurements(parts: ModelPart[]): ModelMeasurements {
         kind: 'object',
         rotation,
         planSource: source,
-        heightSource: SCHEMATIC,
+        heightSource: source === RENDER ? RENDER : SCHEMATIC,
         ...(diameter === undefined ? {} : { diameter }),
       }),
     );
@@ -46,7 +48,7 @@ export function buildMeasurements(parts: ModelPart[]): ModelMeasurements {
     ['kitchen-mixer', 'Кухонный смеситель', ['Kitchen mixer'], 0, SCHEMATIC],
     ['hob', 'Варочная панель', ['Induction hob', 'Hob cooking zone'], 0, SCHEMATIC],
     ['kitchen-corner', 'Угловой модуль кухни', ['Kitchen corner return'], Math.PI / 2],
-    ['kitchen-return', 'Колонна духовки и СВЧ', ['Kitchen appliance tower '], Math.PI / 2],
+    ['kitchen-return', 'Высокий шкаф', ['Kitchen appliance tower '], Math.PI / 2],
     ['kitchen-return-top', 'Боковая столешница', ['Kitchen return worktop'], Math.PI / 2],
     ['fridge', 'Холодильник', ['Refrigerator '], Math.PI / 2],
     [
@@ -125,13 +127,35 @@ export function buildMeasurements(parts: ModelPart[]): ModelMeasurements {
     ['plant-rack', 'Стеллаж с растениями', ['Plant rack '], 0, SCHEMATIC],
   ];
   for (const args of objects) add(...args);
+  for (const [id, label, prefix] of [
+    ['oven', 'Духовой шкаф', 'Kitchen oven '],
+    ['counter-decor', 'Посуда и лимоны', 'Counter decor '],
+    ['dining-vase', 'Ваза с ветками', 'Dining vase '],
+    ['dining-pendants', 'Подвесы над столом', 'Dining pendant '],
+    ['dining-shelf', 'Полка для чашек', 'Dining shelf '],
+    ['projector', 'Проектор', 'Living projector '],
+    ['console-decor', 'Декор тумбы', 'Console decor '],
+    ['console-lamp', 'Настольная лампа', 'Console lamp '],
+    ['coffee-decor', 'Декор столика', 'Coffee decor '],
+    ['living-garden', 'Фитостена', 'Living garden '],
+    ['window-garden', 'Растения на окне гостиной', 'Window garden '],
+    ['dining-green', 'Растение в столовой', 'Dining plants '],
+    ['ac', 'Кондиционер в гостиной', 'Lounge AC '],
+    ['sconce', 'Бра в гостиной', 'Lounge sconce '],
+    ['lounge-track', 'Светильники гостиной', 'Lounge track '],
+    ['cook-track', 'Трек кухни', 'Kitchen track '],
+    ['lounge-reveal', 'Откосы гостиной', 'Lounge reveal '],
+    ['dining-reveal', 'Откосы столовой', 'Dining reveal '],
+    ['lounge-shade', 'Римская штора гостиной', 'Lounge shade '],
+    ['dining-shade', 'Римская штора столовой', 'Dining shade '],
+  ] as const)
+    add(id, label, [prefix], 0, RENDER);
   add(
     'living-table',
-    'Приставной столик',
+    'Журнальный столик',
     ['Living side table '],
     0,
-    PLAN_SOURCE,
-    PLAN.living.sideTable.diameter,
+    'ширина 500 мм по плану, длина и форма приближены по рендерам 4–8',
   );
   add(
     'dining-table',
@@ -166,6 +190,7 @@ export function buildMeasurements(parts: ModelPart[]): ModelMeasurements {
       SCHEMATIC,
     );
   for (const target of targets) {
+    if (target.id === 'sofa') target.heightSource = RENDER;
     if (target.id.startsWith('kitchen-') || ['fridge', 'hob'].includes(target.id))
       target.heightSource =
         'указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая';
@@ -182,7 +207,7 @@ export function buildMeasurements(parts: ModelPart[]): ModelMeasurements {
     add(`bedside-${side}`, `Прикроватная тумба · ${side === 'west' ? 'левая' : 'правая'}`, [
       `Bedside table ${side} `,
     ]);
-  for (const [i, x] of [0.25, 0.55].entries()) {
+  for (const [i, x] of PET_BOWL_XS.entries()) {
     const selected = parts.filter(
       (p) => p.name.startsWith('Pet bowl') && Math.abs(p.pos[0] - x) < 1e-6,
     );

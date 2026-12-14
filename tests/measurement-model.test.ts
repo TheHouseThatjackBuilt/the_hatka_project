@@ -50,7 +50,7 @@ test('whole-object dimensions and room areas use reviewed internal coordinates',
     ['sofa', 3.122, 1.15],
     ['bed', 1.8, 2.1],
     ['hall-wardrobe', 2.866, 0.65],
-    ['living-table', 0.5, 0.5],
+    ['living-table', 0.5, 0.86],
     ['dining-table', 0.9, 0.9],
   ] as const) {
     const target = targets.get(id)!;

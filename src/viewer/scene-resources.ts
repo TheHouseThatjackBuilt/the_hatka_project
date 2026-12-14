@@ -32,8 +32,11 @@ export function createSceneResources(model: ApartmentModel): SceneResources {
       // Viewer presentation only; exported material colors remain unchanged.
       color: key === 'wall' ? '#f2eee8' : color,
       opacity,
-      roughness:
-        key === 'wall'
+      roughness: ['chrome', 'brass', 'butter', 'wine', 'porcelain', 'olive'].includes(key)
+        ? key === 'chrome'
+          ? 0.16
+          : 0.34
+        : key === 'wall'
           ? 0.92
           : key === 'green_tile'
             ? 0.22
@@ -46,7 +49,16 @@ export function createSceneResources(model: ApartmentModel): SceneResources {
                   : ['glass', 'showerglass', 'mirror', 'black'].includes(key)
                     ? 0.23
                     : 0.85,
-      metalness: key === 'kitchen_metal' ? 0.7 : ['dark', 'door_metal'].includes(key) ? 0.22 : 0,
+      metalness:
+        key === 'chrome'
+          ? 0.82
+          : key === 'brass'
+            ? 0.52
+            : key === 'kitchen_metal'
+              ? 0.7
+              : ['dark', 'door_metal'].includes(key)
+                ? 0.22
+                : 0,
       emissive: key === 'kitchen_light' ? '#ffd89a' : '#000000',
       emissiveIntensity: key === 'kitchen_light' ? 0.8 : 1,
       ...(key === 'door_glass' ? { map: glassRelief, bumpMap: glassRelief, bumpScale: 0.008 } : {}),

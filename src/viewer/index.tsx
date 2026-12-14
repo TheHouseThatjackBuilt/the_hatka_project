@@ -1,3 +1,4 @@
+import { frameInterior } from './interior.ts';
 import { Component, StrictMode, useLayoutEffect, useMemo, type ReactNode } from 'react';
 import { createRoot, extend, useFrame, useThree, type RootState } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -80,20 +81,7 @@ function ViewerFrame({
     if (!viewport.clientWidth || !viewport.clientHeight) return;
     try {
       if (interior) {
-        const front = interior === 'front';
-        lens.aspect = viewport.clientWidth / viewport.clientHeight;
-        lens.fov = THREE.MathUtils.radToDeg(
-          2 * Math.atan(Math.max(front ? 0.51 : 0.4, (front ? 0.9 : 0.6) / lens.aspect)),
-        );
-        if (front) {
-          lens.position.set(1.574, 1.14, 3.02);
-          lens.lookAt(1.574, 0.85, 0.48);
-        } else {
-          lens.position.set(1.96, 1.05, 2.04);
-          lens.lookAt(0.68, 0.65, 0.56);
-        }
-        lens.updateProjectionMatrix();
-        lens.updateMatrixWorld();
+        frameInterior(lens, interior, viewport.clientWidth / viewport.clientHeight);
       } else {
         camera.advance();
         camera.update();
@@ -246,12 +234,14 @@ export function createViewer(
         <SceneBoundary onError={fail}>
           <ApartmentScene model={model} options={options} meshes={meshes} caps={caps}>
             {profile.environmentIntensity > 0 && <StudioEnvironment />}
-            {profile.contactShadows && options.furnitureVisible && (
-              <ContactShadows
-                meshes={meshes}
-                revision={`${options.mode}:${effectiveCutHeight(options.mode, options.cutHeight)}:${options.kitchenHeight}:${!!options.interior}`}
-              />
-            )}
+            {(profile.contactShadows ||
+              (options.interior && options.performanceProfile === 'balanced')) &&
+              options.furnitureVisible && (
+                <ContactShadows
+                  meshes={meshes}
+                  revision={`${options.mode}:${effectiveCutHeight(options.mode, options.cutHeight)}:${options.kitchenHeight}:${!!options.interior}`}
+                />
+              )}
             <ViewerFrame
               camera={camera}
               labels={labels}

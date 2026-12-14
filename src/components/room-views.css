@@ -1,0 +1,84 @@
+.room-views,
+.room-shots {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.room-views {
+  position: absolute;
+  bottom: var(--s-4);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--s-2);
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  pointer-events: auto;
+}
+.room-views .hatka-select {
+  width: 205px;
+}
+.room-views .hatka-select label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.room-views .hatka-segmented {
+  flex-wrap: nowrap;
+}
+@media (max-width: 600px) {
+  .room-views {
+    flex-direction: column;
+    bottom: 8px;
+    width: min(336px, calc(100% - 12px));
+  }
+  .room-shots {
+    width: 100%;
+    gap: 4px;
+  }
+  .room-views .hatka-select-trigger {
+    padding-inline: 8px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .room-views .hatka-select-trigger > span:first-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .room-views .hatka-select {
+    width: auto;
+    min-width: 0;
+    flex: 1;
+  }
+  .room-views .hatka-segmented {
+    width: 100%;
+  }
+}
+@media (max-height: 500px) and (min-width: 601px) {
+  .room-views {
+    top: 4px;
+    bottom: auto;
+    padding: 0;
+    border: none;
+    background: none;
+    left: 8px;
+    transform: none;
+  }
+  #apartment-view[data-interior] .page-header h1 {
+    display: none;
+  }
+  #apartment-view[data-interior] .page-header {
+    justify-content: end;
+  }
+}
+@media (max-width: 369px) {
+  #apartment-view .page-header h1 {
+    display: none;
+  }
+  #apartment-view .page-header {
+    justify-content: center;
+  }
+}

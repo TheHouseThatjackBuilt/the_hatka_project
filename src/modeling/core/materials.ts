@@ -1,3 +1,4 @@
+import { finishes } from '../../model/sofa.ts';
 import type { ModelMaterial } from '../../model/types.ts';
 import { GREEN_TILE_COLOR } from '../../model/finish-presets.ts';
 
@@ -30,6 +31,26 @@ const MATERIALS = {
   kitchen_metal: ['Kitchen metal hardware', '#a8aba5', 1],
   green_tile: ['Shared olive glazed tile · render approximation', GREEN_TILE_COLOR, 1],
   kitchen_light: ['Warm under-cabinet strip', '#ffdc9a', 1],
+  // Visual finishes from the twelve kitchen/living views, not product swatches.
+  ...finishes,
+  wine: ['Oxblood lacquer', '#70242b', 1],
+  porcelain: ['Warm porcelain', '#ede4d4', 1],
+  olive: ['Olive lacquer', '#737443', 1],
+  walnut: ['Smoked oak', '#674533', 1],
+  brass: ['Satin brass', '#b08a55', 1],
+  chrome: ['Polished steel', '#b9b9b6', 1],
+  warm_bulb: ['Opal diffuser', '#fff1cb', 1],
+  light_oak: ['Honey oak', '#c19c73', 1],
+  leaf: ['Fresh leaves', '#688042', 1],
+  leaf_dark: ['Deep leaves', '#29472d', 1],
+  lemon: ['Lemon', '#f2c532', 1],
+  projection: ['Projection on plaster', '#eeeae2', 1],
+  butter: ['Primrose lacquer', '#c9b86c', 1],
+  blind: ['Olive roman blind', '#74794c', 1],
+  blind_fold: ['Roman blind pleat', '#4b522b', 1],
+  trim_oak: ['Oak window reveal', '#a07954', 1],
+  spot: ['Track light diffuser', '#fff3d4', 1],
+  sconce: ['Wall light diffuser', '#fff2c4', 1],
 } satisfies Record<string, ModelMaterial>;
 
 export type MaterialId = keyof typeof MATERIALS;
