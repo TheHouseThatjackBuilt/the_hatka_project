@@ -1,8 +1,8 @@
 import { frameInterior } from './interior.ts';
-import { Component, StrictMode, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Component, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { createRoot, extend, useFrame, useThree, type RootState } from '@react-three/fiber';
 import * as THREE from 'three';
-import { ApartmentScene } from './ApartmentScene.tsx';
+import { ApartmentScene, type SceneAutoCutController } from './ApartmentScene.tsx';
 import { createCameraController, type CameraController } from './camera.ts';
 import { bindCanvasControls } from './controls.ts';
 import { createRoomLabels } from './labels.ts';
@@ -13,7 +13,14 @@ import { createResizeFit } from './resize-fit.ts';
 import { PERFORMANCE_PROFILES, renderDpr } from './performance.ts';
 import { StudioEnvironment } from './StudioEnvironment.tsx';
 import { ContactShadows } from './ContactShadows.tsx';
-import { effectiveCutHeight, normalizeCutHeight } from './cut-height.ts';
+import { AUTO_CUT_HEIGHT, effectiveCutHeight, normalizeCutHeight } from './cut-height.ts';
+import {
+  buildWallCutIndex,
+  CUT_ROOM_LABELS,
+  DEFAULT_AUTO_CUT_POSE,
+  evaluateAutoWallCut,
+  type AutoCutState,
+} from './wall-cut.ts';
 import { withSofa } from './sofa.ts';
 import { catalog, type EditorObject } from './editor.ts';
 import { ObjectHighlight } from './ObjectHighlight.tsx';
@@ -53,6 +60,8 @@ function ViewerFrame({
   options,
   controls,
   measurements,
+  onAfterCameraFrame,
+  onCommitted,
   onReady,
   onError,
 }: {
@@ -62,6 +71,8 @@ function ViewerFrame({
   options: ViewerOptions;
   controls: ReturnType<typeof bindCanvasControls>;
   measurements: ReturnType<typeof createMeasurements>;
+  onAfterCameraFrame?: () => void;
+  onCommitted?: () => void;
   onReady(): void;
   onError(error: unknown): void;
 }) {
@@ -89,6 +100,9 @@ function ViewerFrame({
   useLayoutEffect(() => {
     controls.setPanMode(options.panMode);
   }, [controls, options.panMode]);
+  useLayoutEffect(() => {
+    onCommitted?.();
+  });
   useFrame(() => {
     if (!viewport.clientWidth || !viewport.clientHeight) return;
     try {
@@ -97,6 +111,7 @@ function ViewerFrame({
       } else {
         camera.advance();
         camera.update();
+        onAfterCameraFrame?.();
       }
       const active = interior ? lens : camera.camera;
       measurements.update(active, viewport.clientWidth, viewport.clientHeight);
@@ -115,6 +130,56 @@ function ViewerFrame({
   return null;
 }
 
+function yieldToBrowser(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
+async function compileVisibleSceneAsync(
+  renderer: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+) {
+  const restored: Array<{ mesh: THREE.Object3D; material: THREE.Material | THREE.Material[] }> = [];
+  const maskMaterials = (object: THREE.Object3D) => {
+    if (!object.visible) {
+      object.traverse((child) => {
+        const candidate = child as THREE.Object3D & {
+          material?: THREE.Material | THREE.Material[];
+        };
+        if (candidate.material) {
+          restored.push({ mesh: child, material: candidate.material });
+          candidate.material = undefined;
+        }
+      });
+      return;
+    }
+    const candidate = object as THREE.Object3D & {
+      material?: THREE.Material | THREE.Material[];
+    };
+    if (candidate.material && (object.layers.mask & camera.layers.mask) === 0) {
+      restored.push({ mesh: object, material: candidate.material });
+      candidate.material = undefined;
+    }
+    for (const child of object.children) maskMaterials(child);
+  };
+  let pending: Promise<unknown>;
+  try {
+    maskMaterials(scene);
+    pending =
+      typeof renderer.compileAsync === 'function'
+        ? renderer.compileAsync(scene, camera)
+        : Promise.resolve();
+  } finally {
+    for (const entry of restored) {
+      (entry.mesh as THREE.Object3D & { material?: THREE.Material | THREE.Material[] }).material =
+        entry.material;
+    }
+  }
+  await pending;
+}
+
 // A separate canvas per mount isolates Fiber's deferred root cleanup from the next mount.
 // configure() is awaited here so WebGL failures reach the existing loading/error UI.
 export function createViewer(
@@ -130,19 +195,33 @@ export function createViewer(
     onCatalog: (objects: EditorObject[]) => void;
     onSelect: (id: string | null) => void;
   },
+  onFocusRoomChange?: (label: string) => void,
+  onLoadingStage?: (stage: string | null) => void,
 ): ViewerHandle {
   const model = withSofa(source);
+  const wallCutIndex = buildWallCutIndex(model);
   editorEvents?.onCatalog(catalog(model, initialOptions.kitchenHeight));
+  onLoadingStage?.('Подготовка геометрии…');
   const canvas = document.createElement('canvas');
+  canvas.style.opacity = '0';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.localClippingEnabled = true;
   renderer.toneMappingExposure = 1;
   const root = createRoot(canvas);
   const meshes: ApartmentMesh[] = [];
   const caps: THREE.Mesh[] = [];
+  const autoCutControllerRef: { current: SceneAutoCutController | null } = { current: null };
   let state: RootState | undefined;
   let disposed = false;
+  let firstFrameRevealed = false;
+  let warmupGeneration = 0;
+  let pendingCommitResolve: (() => void) | null = null;
   let options = { ...initialOptions, cutHeight: normalizeCutHeight(initialOptions.cutHeight) };
+  let autoCut: AutoCutState = evaluateAutoWallCut(wallCutIndex, {
+    ...DEFAULT_AUTO_CUT_POSE,
+    selectedObjectId: options.editor?.active ? options.editor.selected : null,
+  });
+  onFocusRoomChange?.(CUT_ROOM_LABELS[autoCut.focusRoom]);
   let resolveReady!: () => void;
   let rejectReady!: (error: unknown) => void;
   const ready = new Promise<void>((resolve, reject) => {
@@ -152,8 +231,30 @@ export function createViewer(
   const invalidate = () => {
     if (!disposed) state?.invalidate();
   };
-  const camera = createCameraController(viewport, meshes, invalidate, getFitRect, undefined, () =>
-    effectiveCutHeight(options.mode, options.cutHeight),
+  const camera = createCameraController(
+    viewport,
+    meshes,
+    invalidate,
+    getFitRect,
+    undefined,
+    () => effectiveCutHeight(options.mode, options.cutHeight),
+    {
+      cutAtPose(pose) {
+        if (options.mode !== 'auto') return () => undefined;
+        const evaluated = evaluateAutoWallCut(
+          wallCutIndex,
+          {
+            ...pose,
+            selectedObjectId: options.editor?.active ? options.editor.selected : null,
+          },
+          autoCut,
+        );
+        return (index) => (evaluated.isPartCut(index) ? AUTO_CUT_HEIGHT : undefined);
+      },
+      preferredNormal(objectId) {
+        return wallCutIndex.preferredNormalByObjectId.get(objectId);
+      },
+    },
   );
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const syncMotion = () => camera.setReducedMotion(motionPreference.matches);
@@ -244,45 +345,119 @@ export function createViewer(
     // Avoid unmounting the reconciler inside its own commit or frame callback.
     queueMicrotask(dispose);
   }
+  function syncAutoCut(rerender: boolean) {
+    if (disposed || options.mode !== 'auto' || options.interior) return;
+    const next = evaluateAutoWallCut(
+      wallCutIndex,
+      {
+        ...camera.getViewPose(),
+        selectedObjectId: options.editor?.active ? options.editor.selected : null,
+      },
+      autoCut,
+    );
+    if (next.key === autoCut.key) return;
+    const roomChanged = next.focusRoom !== autoCut.focusRoom;
+    autoCut = next;
+    if (roomChanged) onFocusRoomChange?.(CUT_ROOM_LABELS[autoCut.focusRoom]);
+    if (rerender) {
+      autoCutControllerRef.current?.applyAutoCut(autoCut);
+      invalidate();
+    }
+  }
+  function notifyCommit() {
+    const resolve = pendingCommitResolve;
+    pendingCommitResolve = null;
+    resolve?.();
+  }
+  function handleFirstFrameReady() {
+    if (disposed) return;
+    if (!firstFrameRevealed) {
+      firstFrameRevealed = true;
+      canvas.style.opacity = '1';
+      onLoadingStage?.(null);
+    }
+    resolveReady();
+  }
   function renderScene() {
     if (disposed || !state) return;
     const profile = PERFORMANCE_PROFILES[options.performanceProfile];
     root.render(
-      <StrictMode>
-        <SceneBoundary onError={fail}>
-          <ApartmentScene model={model} options={options} meshes={meshes} caps={caps}>
-            {profile.environmentIntensity > 0 && <StudioEnvironment />}
-            {(profile.contactShadows ||
-              (options.interior && options.performanceProfile === 'balanced')) &&
-              options.furnitureVisible && (
-                <ContactShadows
-                  meshes={meshes}
-                  revision={`${options.mode}:${effectiveCutHeight(options.mode, options.cutHeight)}:${options.kitchenHeight}:${!!options.interior}:${options.editor?.hidden.join(',') ?? ''}`}
-                />
-              )}
-            <ViewerFrame
-              camera={camera}
-              labels={labels}
-              viewport={viewport}
-              options={options}
-              controls={controls}
-              measurements={measurements}
-              onReady={resolveReady}
-              onError={fail}
+      <SceneBoundary onError={fail}>
+        <ApartmentScene
+          model={model}
+          options={options}
+          autoCut={autoCut}
+          autoCutControllerRef={autoCutControllerRef}
+          meshes={meshes}
+          caps={caps}
+        >
+          {profile.environmentIntensity > 0 && <StudioEnvironment />}
+          {profile.contactShadows && options.furnitureVisible && (
+            <ContactShadows
+              meshes={meshes}
+              revision={`${options.mode}:${options.mode === 'auto' ? 'auto' : effectiveCutHeight(options.mode, options.cutHeight)}:${options.kitchenHeight}:${!!options.interior}:${options.editor?.hidden.join(',') ?? ''}`}
             />
-            {options.editor?.active && !options.interior && (
-              <ObjectHighlight
-                meshes={meshes}
-                caps={caps}
-                options={options}
-                hovered={measurements.hovered}
-              />
-            )}
-          </ApartmentScene>
-        </SceneBoundary>
-      </StrictMode>,
+          )}
+          <ViewerFrame
+            camera={camera}
+            labels={labels}
+            viewport={viewport}
+            options={options}
+            controls={controls}
+            measurements={measurements}
+            onAfterCameraFrame={() => syncAutoCut(true)}
+            onCommitted={notifyCommit}
+            onReady={handleFirstFrameReady}
+            onError={fail}
+          />
+          {options.editor?.active && !options.interior && (
+            <ObjectHighlight
+              meshes={meshes}
+              caps={caps}
+              options={options}
+              hovered={measurements.hovered}
+            />
+          )}
+        </ApartmentScene>
+      </SceneBoundary>,
     );
     invalidate();
+  }
+  async function warmupAndRender(initial: boolean) {
+    const currentState = state;
+    if (disposed || !currentState) return;
+    const token = ++warmupGeneration;
+    if (!initial) {
+      onLoadingStage?.('Подготовка геометрии…');
+      await yieldToBrowser();
+      if (disposed || token !== warmupGeneration) return;
+    }
+    const commitDone = new Promise<void>((resolve) => {
+      pendingCommitResolve = resolve;
+    });
+    renderScene();
+    await commitDone;
+    if (disposed || token !== warmupGeneration) return;
+    onLoadingStage?.('Компиляция шейдеров…');
+    await yieldToBrowser();
+    if (disposed || token !== warmupGeneration) return;
+    const renderState = currentState.get();
+    await compileVisibleSceneAsync(renderer, renderState.scene, renderState.camera);
+    if (disposed || token !== warmupGeneration) return;
+    onLoadingStage?.('Запекание теней и света…');
+    await yieldToBrowser();
+    if (disposed || token !== warmupGeneration) return;
+    if (initial) {
+      currentState.setFrameloop('demand');
+    }
+    if (viewport.clientWidth > 0 && viewport.clientHeight > 0) {
+      currentState.advance(performance.now());
+    } else {
+      invalidate();
+    }
+    if (!initial || viewport.clientWidth > 0) {
+      onLoadingStage?.(null);
+    }
   }
   function preset(mode: ViewMode) {
     if (disposed) return;
@@ -291,6 +466,7 @@ export function createViewer(
     else {
       options = { ...options, mode };
       measurements.setOptions(options);
+      syncAutoCut(false);
       renderScene();
       onModeChange(mode);
     }
@@ -299,7 +475,7 @@ export function createViewer(
     .configure({
       gl: renderer,
       camera: camera.camera,
-      frameloop: 'demand',
+      frameloop: 'never',
       shadows: 'soft',
       dpr: renderDpr(options.performanceProfile, window.devicePixelRatio),
       size: { width: viewport.clientWidth, height: viewport.clientHeight, top: 0, left: 0 },
@@ -308,7 +484,7 @@ export function createViewer(
         resize();
       },
     })
-    .then(() => {
+    .then(async () => {
       if (disposed) return;
       // Pin presentation after Fiber has applied its renderer defaults.
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -317,20 +493,29 @@ export function createViewer(
       // render() returns the root store before the first React commit.
       state = root.render(null).getState();
       observer.observe(viewport);
-      renderScene();
+      await warmupAndRender(true);
     })
     .catch(fail);
 
   return {
     ready,
     setOptions(next) {
+      const profileChanged = next.performanceProfile !== options.performanceProfile;
+      const lightingScopeChanged =
+        PERFORMANCE_PROFILES[next.performanceProfile].localLights &&
+        Boolean(next.interior) !== Boolean(options.interior);
       if (next.kitchenHeight !== options.kitchenHeight)
         editorEvents?.onCatalog(catalog(model, next.kitchenHeight));
       if (next.mode !== options.mode) resizeFit.cancel();
       options = { ...next, cutHeight: normalizeCutHeight(next.cutHeight) };
       if (!disposed) state?.setDpr(renderDpr(options.performanceProfile, window.devicePixelRatio));
       measurements.setOptions(options);
-      renderScene();
+      syncAutoCut(false);
+      if ((profileChanged || lightingScopeChanged) && state) {
+        void warmupAndRender(false).catch(fail);
+      } else {
+        renderScene();
+      }
     },
     rotate(angle) {
       resizeFit.cancel();
@@ -345,7 +530,7 @@ export function createViewer(
       if (!disposed) camera.fit(true);
     },
     reset() {
-      preset('cut');
+      preset('auto');
     },
     top() {
       preset('top');

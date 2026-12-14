@@ -1,5 +1,7 @@
 import type { ViewMode } from './types.ts';
 
+export const AUTO_CUT_HEIGHT = 0.3;
+export const UNCLIPPED_CUT_HEIGHT = 10;
 export const DEFAULT_CUT_HEIGHT = 1.05;
 export const MIN_CUT_HEIGHT = 0.3;
 export const MAX_CUT_HEIGHT = 2.7;
@@ -11,6 +13,10 @@ export function normalizeCutHeight(value: number): number {
 }
 
 export const effectiveCutHeight = (mode: ViewMode, value: number) =>
-  mode === 'cut' ? normalizeCutHeight(value) : DEFAULT_CUT_HEIGHT;
+  mode === 'cut'
+    ? normalizeCutHeight(value)
+    : mode === 'auto'
+      ? AUTO_CUT_HEIGHT
+      : DEFAULT_CUT_HEIGHT;
 
 export const formatCutHeight = (value: number) => value.toFixed(2).replace('.', ',');

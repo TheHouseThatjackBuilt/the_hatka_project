@@ -22,6 +22,7 @@ class MockCanvas extends EventTarget {
 }
 const camera = (): CameraController => ({
   camera: new OrthographicCamera(),
+  getViewPose: () => ({ camDir: [0, 1] as const, aim: [0, 0] as const, zoom: 1 }),
   update() {},
   advance() {},
   stop() {},

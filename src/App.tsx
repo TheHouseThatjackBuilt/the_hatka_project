@@ -9,6 +9,12 @@ import { ViewerFooter } from './components/ViewerFooter.tsx';
 import { useApartmentViewer } from './hooks/useApartmentViewer.ts';
 import { DEFAULT_VIEWER_OPTIONS } from './viewer/options.ts';
 import { readKitchenHeight, writeKitchenHeight } from './viewer/kitchen-options.ts';
+import {
+  readLaunchPreferences,
+  writeAutoLaunch,
+  writeGraphicsProfile,
+} from './viewer/launch-options.ts';
+import type { PerformanceProfile } from './viewer/performance.ts';
 import { MeasurementPanel } from './components/MeasurementPanel.tsx';
 import { ObjectEditor } from './components/ObjectEditor.tsx';
 import { initialEditor, roomOf, type RoomId } from './viewer/editor.ts';
@@ -23,6 +29,9 @@ import './design-system/tokens.css';
 const MODEL_DOWNLOAD_URL = `${import.meta.env.BASE_URL}models/apartment/apartment.glb`;
 
 export function App() {
+  const [initialPreferences] = useState(() => readLaunchPreferences());
+  const [launched, setLaunched] = useState(initialPreferences.autoLaunch);
+  const [autoLaunch, setAutoLaunch] = useState(initialPreferences.autoLaunch);
   const [options, setOptions] = useState<ViewerOptions>(() => {
     let flooring = { ...DEFAULT_FLOOR_SELECTION };
     let kitchenHeight = DEFAULT_VIEWER_OPTIONS.kitchenHeight;
@@ -34,10 +43,30 @@ export function App() {
     }
     return {
       ...DEFAULT_VIEWER_OPTIONS,
+      performanceProfile: initialPreferences.performanceProfile,
       flooring,
       kitchenHeight,
     };
   });
+  const handlePerformanceProfileChange = useCallback((performanceProfile: PerformanceProfile) => {
+    writeGraphicsProfile(performanceProfile);
+    setOptions((current) => ({ ...current, performanceProfile }));
+  }, []);
+  const handleAutoLaunchChange = useCallback((nextAutoLaunch: boolean) => {
+    writeAutoLaunch(nextAutoLaunch);
+    setAutoLaunch(nextAutoLaunch);
+  }, []);
+  const handleToolbarOptionsChange = useCallback((next: ViewerOptions) => {
+    setOptions((current) => {
+      if (next.performanceProfile !== current.performanceProfile) {
+        writeGraphicsProfile(next.performanceProfile);
+      }
+      return next;
+    });
+  }, []);
+  const handleLaunch = useCallback(() => {
+    setLaunched(true);
+  }, []);
   useEffect(() => {
     if (!options.flooring) return;
     try {
@@ -48,7 +77,11 @@ export function App() {
   }, [options.flooring]);
   useEffect(() => {
     if (options.kitchenHeight === undefined) return;
-    writeKitchenHeight(window.localStorage, options.kitchenHeight);
+    try {
+      writeKitchenHeight(window.localStorage, options.kitchenHeight);
+    } catch {
+      /* Keep the in-memory choice. */
+    }
   }, [options.kitchenHeight]);
   const measurementButtonRef = useRef<HTMLButtonElement>(null);
   const editorButtonRef = useRef<HTMLButtonElement>(null);
@@ -94,8 +127,18 @@ export function App() {
   const onModeChange = useCallback((mode: ViewMode) => {
     setOptions((current) => ({ ...current, mode }));
   }, []);
-  const { viewportRef, labelsRef, fitAreaRef, viewerRef, status, measurement, objects } =
-    useApartmentViewer(view, onModeChange, selectObject);
+  const {
+    viewportRef,
+    labelsRef,
+    fitAreaRef,
+    viewerRef,
+    status,
+    loadingStage,
+    errorMessage,
+    measurement,
+    objects,
+    focusRoomLabel,
+  } = useApartmentViewer(view, onModeChange, selectObject, launched);
   const disabled = status !== 'ready';
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -171,27 +214,38 @@ export function App() {
           onLighting={setLighting}
         />
       )}
-      <ViewerToolbar
-        options={options}
-        disabled={disabled}
-        onChange={setOptions}
-        measurementButtonRef={measurementButtonRef}
-        editorButtonRef={editorButtonRef}
-        onEditor={() => {
-          if (options.editor?.active) closeEditor();
-          else
-            setOptions((current) => ({
-              ...current,
-              measurementTool: 'off',
-              editor: { ...(current.editor ?? initialEditor), active: true },
-            }));
-        }}
-      />
+      {status !== 'setup' && (
+        <ViewerToolbar
+          options={options}
+          autoLaunch={autoLaunch}
+          disabled={disabled}
+          onChange={handleToolbarOptionsChange}
+          onAutoLaunchChange={handleAutoLaunchChange}
+          measurementButtonRef={measurementButtonRef}
+          editorButtonRef={editorButtonRef}
+          onEditor={() => {
+            if (options.editor?.active) closeEditor();
+            else
+              setOptions((current) => ({
+                ...current,
+                measurementTool: 'off',
+                editor: { ...(current.editor ?? initialEditor), active: true },
+              }));
+          }}
+        />
+      )}
       <ViewerViewport
         viewportRef={viewportRef}
         labelsRef={labelsRef}
         status={status}
+        loadingStage={loadingStage}
+        errorMessage={errorMessage}
         downloadUrl={MODEL_DOWNLOAD_URL}
+        performanceProfile={options.performanceProfile}
+        autoLaunch={autoLaunch}
+        onPerformanceProfileChange={handlePerformanceProfileChange}
+        onAutoLaunchChange={handleAutoLaunchChange}
+        onLaunch={handleLaunch}
       />
       <div className="viewer-fit-area" ref={fitAreaRef} aria-hidden="true" />
       {status === 'ready' && !interior && options.editor?.active && (
@@ -218,11 +272,12 @@ export function App() {
           }}
         />
       )}
-      {!interior && (
+      {status !== 'setup' && !interior && (
         <ViewerFooter
           editing={!!options.editor?.active}
           mode={options.mode}
           cutHeight={options.cutHeight}
+          focusRoomLabel={focusRoomLabel}
           disabled={disabled}
           panMode={options.panMode}
           onPanToggle={() => setOptions((current) => ({ ...current, panMode: !current.panMode }))}

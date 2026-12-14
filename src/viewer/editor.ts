@@ -292,19 +292,19 @@ export function hiddenPart(part: ModelPart, editor?: EditorState) {
 export function obstruction(item: EditorObject, options: ViewerOptions) {
   if (options.editor?.hidden.includes(item.id)) return 'Скрыт';
   if (!options.furnitureVisible) return 'Мебель выключена';
+  if (options.mode === 'auto' || options.mode === 'full') return null;
   const cut = effectiveCutHeight(options.mode, options.cutHeight);
-  if (options.mode !== 'full' && item.parts.every((p) => p.pos[1] - p.size[1] / 2 >= cut - 1e-7))
-    return 'Выше среза';
+  if (item.parts.every((p) => p.pos[1] - p.size[1] / 2 >= cut - 1e-7)) return 'Выше среза';
   return null;
 }
 export function focusObject(options: ViewerOptions, item: EditorObject): ViewerOptions {
   const state = options.editor ?? initialEditor;
   const top = item.target.origin[1] + item.target.size[1] / 2;
   const raise =
-    options.mode !== 'full' && top > effectiveCutHeight(options.mode, options.cutHeight) + 1e-7;
+    options.mode === 'cut' && top > effectiveCutHeight(options.mode, options.cutHeight) + 1e-7;
   return {
     ...options,
-    mode: raise ? 'cut' : options.mode,
+    mode: options.mode === 'top' ? 'auto' : options.mode,
     cutHeight: raise ? Math.min(2.7, Math.ceil(top * 20) / 20) : options.cutHeight,
     furnitureVisible: true,
     editor: {

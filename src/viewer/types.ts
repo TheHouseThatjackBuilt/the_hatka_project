@@ -7,8 +7,8 @@ import type { PerformanceProfile } from './performance.ts';
 import type { FloorSelection } from './flooring-options.ts';
 import type { KitchenCounterHeight } from '../model/kitchen-types.ts';
 
-export type ViewMode = 'cut' | 'full' | 'top';
-export type ViewerStatus = 'loading' | 'ready' | 'error';
+export type ViewMode = 'auto' | 'cut' | 'full' | 'top';
+export type ViewerStatus = 'setup' | 'loading' | 'ready' | 'error';
 
 export interface ViewerOptions {
   editor?: EditorState;

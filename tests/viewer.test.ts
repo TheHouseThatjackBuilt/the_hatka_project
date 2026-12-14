@@ -10,8 +10,9 @@ import { ApartmentScene } from '../src/viewer/ApartmentScene.tsx';
 import { createCameraController } from '../src/viewer/camera.ts';
 import { FoliageGeometry } from '../src/viewer/foliage.tsx';
 import { DEFAULT_VIEWER_OPTIONS } from '../src/viewer/options.ts';
-import { effectiveCutHeight } from '../src/viewer/cut-height.ts';
-import type { ApartmentMesh, FitRect, ViewerOptions } from '../src/viewer/types.ts';
+import { effectiveCutHeight, UNCLIPPED_CUT_HEIGHT } from '../src/viewer/cut-height.ts';
+import { CLIPPED_GROUPS } from '../src/viewer/scene-resources.ts';
+import type { ApartmentMesh, FitRect, ViewMode, ViewerOptions } from '../src/viewer/types.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -75,13 +76,17 @@ test('adjustable cut preserves meshes, updates caps and fit, and top retains its
       const effective = effectiveCutHeight(mode, height);
       meshes.forEach((mesh, index) => {
         assert.equal(mesh, originals[index]);
-        if (mesh.material.clippingPlanes?.length)
-          assert.equal(mesh.material.clippingPlanes[0]!.constant, effective);
-        if (mesh.userData.pos[1] + mesh.userData.size[1] / 2 <= effective + 1e-7)
+        const clippable = CLIPPED_GROUPS.has(mesh.userData.group);
+        const clipped =
+          clippable &&
+          mode !== 'full' &&
+          mesh.userData.pos[1] + mesh.userData.size[1] / 2 > effective + 1e-7;
+        assert.equal(mesh.material.clippingPlanes?.length, clippable ? 1 : 0);
+        if (clippable)
           assert.equal(
-            mesh.material.clippingPlanes?.length,
-            0,
-            'coplanar top faces must not be clipped',
+            mesh.material.clippingPlanes![0]!.constant,
+            clipped ? effective : UNCLIPPED_CUT_HEIGHT,
+            'coplanar top faces and unclipped parts must use standing clipping plane',
           );
         if (mesh.userData.group === 'furniture')
           assert.equal(
@@ -115,7 +120,7 @@ test('adjustable cut preserves meshes, updates caps and fit, and top retains its
 function projectedVisibleBounds(
   meshes: ApartmentMesh[],
   controller: ReturnType<typeof createCameraController>,
-  mode: 'cut' | 'full' | 'top',
+  mode: ViewMode,
 ) {
   let minX = Infinity;
   let maxX = -Infinity;
@@ -212,7 +217,8 @@ test('cutaway hides wall cabinets and full-height mode restores them', async (t)
   assert.equal(wall().material.clippingPlanes?.[0]?.constant, 1.05);
   await renderer.update(sceneElement(model, { ...options, mode: 'full' }, meshes));
   assert.equal(cabinet().visible, true);
-  assert.equal(wall().material.clippingPlanes?.length, 0);
+  assert.equal(wall().material.clippingPlanes?.length, 1);
+  assert.equal(wall().material.clippingPlanes?.[0]?.constant, UNCLIPPED_CUT_HEIGHT);
 });
 
 for (const [width, height] of [
@@ -222,13 +228,14 @@ for (const [width, height] of [
   test(`fit keeps visible model inside viewport at ${width}×${height}`, async (t) => {
     const { renderer, meshes, controller, options } = await setup(width, height);
     t.after(() => renderer.unmount());
-    for (const mode of ['cut', 'full', 'top'] as const) {
+    for (const mode of ['auto', 'cut', 'full', 'top'] as const) {
       await renderer.update(sceneElement(model, { ...options, mode }, meshes));
       controller.setMode(mode);
       controller.update();
       for (const mesh of meshes) {
         if (!mesh.visible || !mesh.parent?.visible) continue;
         mesh.updateWorldMatrix(true, false);
+        const clipConstant = mesh.material.clippingPlanes?.[0]?.constant;
         for (const x of [-0.5, 0.5])
           for (const y of [-0.5, 0.5])
             for (const z of [-0.5, 0.5]) {
@@ -236,8 +243,13 @@ for (const [width, height] of [
               if (
                 mode !== 'full' &&
                 ['walls', 'windows', 'doors', 'furniture'].includes(mesh.parent.name)
-              )
-                point.y = Math.min(point.y, 1.05);
+              ) {
+                if (mode === 'auto') {
+                  if (clipConstant !== undefined) point.y = Math.min(point.y, clipConstant);
+                } else {
+                  point.y = Math.min(point.y, 1.05);
+                }
+              }
               point.project(controller.camera);
               assert.ok(
                 Math.abs(point.x) <= 0.881 && Math.abs(point.y) <= 0.881,
@@ -299,7 +311,7 @@ test('graphics changes replace only sunlight and release its shadow map', async 
 test('fit preserves the user view direction and centers every mode after interaction', async (t) => {
   const { renderer, meshes, controller, options } = await setup();
   t.after(() => renderer.unmount());
-  for (const mode of ['cut', 'full', 'top'] as const) {
+  for (const mode of ['auto', 'cut', 'full', 'top'] as const) {
     await renderer.update(sceneElement(model, { ...options, mode }, meshes));
     controller.setMode(mode);
     controller.rotate(0.8, 0.2);
@@ -342,7 +354,7 @@ test('fit uses the measurement area for desktop and mobile layouts', async (t) =
       () => {},
       () => fitRect,
     );
-    for (const mode of ['cut', 'full', 'top'] as const) {
+    for (const mode of ['auto', 'cut', 'full', 'top'] as const) {
       await renderer.update(sceneElement(model, { ...options, mode }, meshes));
       controller.setMode(mode);
       controller.rotate(0.8, 0.2);

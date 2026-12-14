@@ -8,7 +8,13 @@ import {
   regionsDistance,
   worldRegions,
 } from '../model/measurement-math.ts';
-import { isWorldVisible, pickMeasurementSurface, type PickSurface } from './measurement-picking.ts';
+import {
+  isPickedPointVisible,
+  isWorldVisible,
+  pickMeasurementSurface,
+  type PickedMeasurementPoint,
+  type PickSurface,
+} from './measurement-picking.ts';
 import type { ApartmentMesh, ViewerOptions } from './types.ts';
 import type {
   MeasurementCommand,
@@ -70,7 +76,7 @@ export function createMeasurements(
   let dragging = false;
   let suppressed = false;
   let selectedIds: string[] = [];
-  let points: Vector3Tuple[] = [];
+  let points: PickedMeasurementPoint[] = [];
   let pinned = false;
   let snapshotKey = '';
   let inactive = false;
@@ -85,14 +91,14 @@ export function createMeasurements(
     (indices.get(id) ?? []).some((index) => {
       const mesh = meshes[index];
       const part = model.parts[index]!;
-      return (
-        mesh &&
-        isWorldVisible(mesh) &&
-        part.group !== 'ceiling' &&
-        !(
-          isClipped(part, options.mode) &&
-          part.pos[1] - part.size[1] / 2 >= effectiveCutHeight(options.mode, options.cutHeight)
-        )
+      if (!mesh || !isWorldVisible(mesh) || part.group === 'ceiling') return false;
+      if (options.mode === 'auto') {
+        const clip = mesh.material.clippingPlanes?.[0]?.constant;
+        return clip === undefined || part.pos[1] - part.size[1] / 2 < clip - 1e-7;
+      }
+      return !(
+        isClipped(part, options.mode) &&
+        part.pos[1] - part.size[1] / 2 >= effectiveCutHeight(options.mode, options.cutHeight)
       );
     });
 
@@ -157,6 +163,13 @@ export function createMeasurements(
       if (selectedIds.some((id) => targets.has(id) && !visible(id))) clear();
       previousVisible = visibilityKey;
     }
+    const currentCutHeight = effectiveCutHeight(options.mode, options.cutHeight);
+    if (
+      points.length > 0 &&
+      points.some((point) => !isPickedPointVisible(point, options.mode, currentCutHeight, caps))
+    ) {
+      clear();
+    }
     const pick = (position: Pointer | null) => {
       if (!position) return null;
       const rect = canvas.getBoundingClientRect();
@@ -216,7 +229,12 @@ export function createMeasurements(
       pendingTap = null;
       if (options.measurementTool === 'points') {
         if (tapped && points.length < 2) {
-          points.push(tapped.point.toArray() as Vector3Tuple);
+          points.push({
+            mesh: tapped.mesh,
+            part: tapped.part,
+            cutCap: tapped.cutCap,
+            coord: tapped.point.toArray() as Vector3Tuple,
+          });
           pinned = points.length === 2;
         } else if (!tapped) clear();
       } else if (!pinned) {
@@ -334,7 +352,7 @@ export function createMeasurements(
           note: 'Первый объект выбран. Выберите второй на модели или в списке.',
         };
     } else if (enabled() && options.measurementTool === 'points') {
-      const activePoints = [...points];
+      const activePoints: Vector3Tuple[] = points.map((entry) => entry.coord);
       if (!pinned && hit) activePoints.push(hit.point.toArray() as Vector3Tuple);
       dots.push(...activePoints);
       const a = activePoints[0],

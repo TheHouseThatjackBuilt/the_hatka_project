@@ -6,7 +6,7 @@ export { MIN_CUT_HEIGHT, MAX_CUT_HEIGHT, CUT_HEIGHT_STEP, formatCutHeight } from
 export const DEFAULT_VIEWER_OPTIONS: ViewerOptions = {
   cutHeight: DEFAULT_CUT_HEIGHT,
   performanceProfile: 'balanced',
-  mode: 'cut',
+  mode: 'auto',
   furnitureVisible: true,
   labelsVisible: true,
   panMode: false,
@@ -14,13 +14,21 @@ export const DEFAULT_VIEWER_OPTIONS: ViewerOptions = {
   kitchenHeight: DEFAULT_KITCHEN_COUNTER_HEIGHT,
 };
 
+export const PRIMARY_VIEW_MODES: { value: 'auto' | 'full' | 'top'; label: string }[] = [
+  { value: 'auto', label: 'Авто' },
+  { value: 'full', label: 'Полный' },
+  { value: 'top', label: 'Сверху' },
+];
+
 export const VIEW_MODES: { value: ViewMode; label: string }[] = [
+  { value: 'auto', label: 'Автосрез стен' },
   { value: 'cut', label: '3D · разрез стен' },
   { value: 'full', label: '3D · стены 2,7 м' },
   { value: 'top', label: 'План сверху' },
 ];
 
 export const MODE_TEXT: Record<ViewMode, string> = {
+  auto: 'Автосрез стен · потолки 2,70 м',
   cut: 'Потолки 2,70 м · разрез на 1,05 м',
   full: 'Стены 2,70 м · потолок скрыт',
   top: 'План сверху · масштаб в метрах',

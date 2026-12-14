@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  AUTO_CUT_HEIGHT,
   DEFAULT_CUT_HEIGHT,
   effectiveCutHeight,
   normalizeCutHeight,
@@ -16,6 +17,7 @@ test('normalizes cut height to the configured range and step', () => {
 });
 
 test('uses the default height outside cut mode', () => {
+  assert.equal(effectiveCutHeight('auto', 2.4), AUTO_CUT_HEIGHT);
   assert.equal(effectiveCutHeight('cut', 2.4), 2.4);
   assert.equal(effectiveCutHeight('cut', 0.1), 0.3);
   assert.equal(effectiveCutHeight('top', 2.4), DEFAULT_CUT_HEIGHT);
