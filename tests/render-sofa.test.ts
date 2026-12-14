@@ -68,7 +68,12 @@ test('returning from a cut restores every mesh, surface hit and caster', async (
   const meshes: ApartmentMesh[] = [],
     caps: THREE.Mesh[] = [];
   const snapshot = (model: typeof fabric, cutHeight = 1.05, furnitureVisible = true) => {
-    const options = { ...DEFAULT_VIEWER_OPTIONS, cutHeight, furnitureVisible };
+    const options = {
+      ...DEFAULT_VIEWER_OPTIONS,
+      mode: 'cut' as const,
+      cutHeight,
+      furnitureVisible,
+    };
     return React.createElement(ApartmentScene, {
       model: fabric,
       presentation: model,
@@ -146,6 +151,16 @@ test('returning from a cut restores every mesh, surface hit and caster', async (
     meshes.find((m) => m.userData.group === 'floor'),
     floor,
   );
+  await renderer.update(
+    React.createElement(ApartmentScene, {
+      model: fabric,
+      presentation: fabric,
+      meshes,
+      caps,
+      options: DEFAULT_VIEWER_OPTIONS,
+    }),
+  );
+  check();
 });
 
 test('chair distance to the table follows the world placement and returns to the base', () => {
@@ -161,39 +176,60 @@ test('chair distance to the table follows the world placement and returns to the
 
 test('room lighting changes the displayed scene and restores the apartment without a second sofa', async (t) => {
   const meshes: ApartmentMesh[] = [];
-  const view = (interior?: ViewerOptions['interior'], lighting?: ViewerOptions['lighting']) =>
+  const view = (
+    interior?: ViewerOptions['interior'],
+    lighting?: ViewerOptions['lighting'],
+    performanceProfile: ViewerOptions['performanceProfile'] = DEFAULT_VIEWER_OPTIONS.performanceProfile,
+  ) =>
     React.createElement(ApartmentScene, {
       model: fabric,
       meshes,
-      options: { ...DEFAULT_VIEWER_OPTIONS, mode: interior ? 'full' : 'cut', interior, lighting },
+      options: {
+        ...DEFAULT_VIEWER_OPTIONS,
+        mode: interior ? 'full' : 'cut',
+        interior,
+        lighting,
+        performanceProfile,
+      },
     });
   const renderer = await ReactThreeTestRenderer.create(view());
   t.after(() => renderer.unmount());
   const projection = () => meshes.find((mesh) => mesh.userData.mat === 'projection')!;
-  const source = (name: string) => renderer.scene.findAllByProps({ name }).length;
+  const pointLights = () => renderer.scene.findAllByType('PointLight');
+  const lightIntensity = (name: string) =>
+    (renderer.scene.findByProps({ name }).instance as THREE.PointLight).intensity;
   const getWindow = () =>
     meshes.find((m) => m.name === 'North window 1 glazing')!.material.customProgramCacheKey();
   const ceiling = () => renderer.scene.findByProps({ name: 'ceiling' }).instance.visible;
   const ordinary = getWindow();
   assert.equal(ceiling(), false);
   assert.equal(projection().visible, false);
-  await renderer.update(view('front', 'day'));
+  assert.equal(pointLights().length, 0);
+  await renderer.update(view('dining', 'evening', 'balanced'));
+  assert.equal(pointLights().length, 0);
+  await renderer.update(view('front', 'day', 'quality'));
   const day = getWindow();
   assert.notEqual(day, ordinary);
   assert.equal(ceiling(), true);
-  assert.equal(source('cook-track'), 0);
-  await renderer.update(view('dining', 'evening'));
+  assert.equal(pointLights().length, 8);
+  assert.equal(lightIntensity('cook-track'), 0);
+  assert.equal(lightIntensity('dining-pendants'), 0);
+  assert.equal(lightIntensity('projection-glow'), 0);
+  await renderer.update(view('dining', 'evening', 'quality'));
   assert.notEqual(getWindow(), day);
-  assert.equal(source('cook-track'), 1);
-  assert.equal(source('dining-pendants'), 1);
-  await renderer.update(view('screen', 'cinema'));
-  assert.equal(source('cook-track'), 0);
-  assert.equal(source('projection-glow'), 1);
+  assert.equal(pointLights().length, 8);
+  assert.ok(lightIntensity('cook-track') > 0);
+  assert.ok(lightIntensity('dining-pendants') > 0);
+  assert.equal(lightIntensity('projection-glow'), 0);
+  await renderer.update(view('screen', 'cinema', 'quality'));
+  assert.equal(pointLights().length, 8);
+  assert.equal(lightIntensity('cook-track'), 0);
+  assert.ok(lightIntensity('projection-glow') > 0);
   assert.equal(projection().visible, true);
   await renderer.update(view());
   assert.equal(getWindow(), ordinary);
   assert.equal(ceiling(), false);
-  assert.equal(source('projection-glow'), 0);
+  assert.equal(pointLights().length, 0);
   assert.equal(projection().visible, false);
   assert.equal(meshes.filter((m) => m.userData.measurementId === 'sofa').length, 13);
 });

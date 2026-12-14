@@ -29,8 +29,8 @@ export function batchPrimitives(parent: Group, meshes: ApartmentMesh[], caps?: M
       part.mat === 'kitchen_wood'
     )
       return;
-    // A clipped and an unclipped material can have the same palette ID.
-    const clip = mesh.material.clippingPlanes?.length ? 'cut' : 'whole';
+    // A clipped and an unclipped material can have the same palette ID; batch per clipping plane constant.
+    const clip = mesh.material.clippingPlanes?.[0]?.constant ?? 'whole';
     collect(
       [
         part.group,

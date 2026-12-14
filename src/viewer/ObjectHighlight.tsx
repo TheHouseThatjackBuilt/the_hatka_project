@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { ApartmentMesh, ViewerOptions } from './types.ts';
 import { isWorldVisible } from './measurement-picking.ts';
-import { effectiveCutHeight } from './cut-height.ts';
+import { effectiveCutHeight, UNCLIPPED_CUT_HEIGHT } from './cut-height.ts';
 
 // Borrow the displayed geometry, including the detailed sofa and instanced
 // objects' picking proxies. The overlay never enters the picking or shadow lists.
@@ -29,20 +29,41 @@ function highlight(parent: THREE.Group, selected: boolean) {
   container.name = selected ? 'editor-selection' : 'editor-hover';
   parent.add(container);
   const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
-  let last: string | null | undefined;
+  let lastKey: string | undefined;
   function update(
     id: string | null,
     meshes: ApartmentMesh[],
     caps: THREE.Mesh[],
     options: ViewerOptions,
   ) {
-    if (last === id) return;
-    last = id;
+    let autoClip: number | undefined;
+    if (id && options.mode === 'auto') {
+      for (const mesh of meshes) {
+        if (mesh?.userData.measurementId === id && isWorldVisible(mesh)) {
+          const constant = mesh.material.clippingPlanes?.[0]?.constant;
+          autoClip =
+            constant !== undefined && constant < UNCLIPPED_CUT_HEIGHT - 1 ? constant : undefined;
+          break;
+        }
+      }
+    }
+    const cut =
+      options.mode === 'auto'
+        ? autoClip
+        : options.mode === 'full'
+          ? undefined
+          : effectiveCutHeight(options.mode, options.cutHeight);
+    const key = `${id ?? ''}:${cut ?? 'full'}`;
+    if (lastKey === key) return;
+    lastKey = key;
     container.clear();
     if (!id) return;
-    const cut = effectiveCutHeight(options.mode, options.cutHeight);
-    plane.constant = cut;
-    fill.clippingPlanes = options.mode === 'full' ? [] : [plane];
+    if (cut !== undefined) {
+      plane.constant = cut;
+      fill.clippingPlanes = [plane];
+    } else {
+      fill.clippingPlanes = [];
+    }
     bounds.makeEmpty();
     function include(mesh: THREE.Mesh) {
       if (!isWorldVisible(mesh)) return;
@@ -61,7 +82,7 @@ function highlight(parent: THREE.Group, selected: boolean) {
       if (cap) include(cap);
     });
     if (!bounds.isEmpty()) {
-      if (options.mode !== 'full') bounds.max.y = Math.min(bounds.max.y, cut);
+      if (cut !== undefined) bounds.max.y = Math.min(bounds.max.y, cut);
       bounds.expandByScalar(0.012);
       container.add(outline);
     }

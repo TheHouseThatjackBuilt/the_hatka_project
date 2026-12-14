@@ -12,7 +12,7 @@ import {
   CUT_HEIGHT_STEP,
   formatCutHeight,
   isViewMode,
-  VIEW_MODES,
+  PRIMARY_VIEW_MODES,
 } from '../viewer/options.ts';
 import { isPerformanceProfile, PERFORMANCE_OPTIONS } from '../viewer/performance.ts';
 import type { ViewerOptions } from '../viewer/types.ts';
@@ -20,21 +20,20 @@ import type { Ref } from 'react';
 
 interface ViewerToolbarProps {
   options: ViewerOptions;
+  autoLaunch: boolean;
   disabled: boolean;
   onChange(options: ViewerOptions): void;
+  onAutoLaunchChange(autoLaunch: boolean): void;
   measurementButtonRef: Ref<HTMLButtonElement>;
   editorButtonRef: Ref<HTMLButtonElement>;
   onEditor(): void;
 }
-const VIEW_OPTIONS = VIEW_MODES.map(({ value }) => ({
-  value,
-  label: value === 'cut' ? 'Срез' : value === 'full' ? 'Полный' : 'Сверху',
-}));
-
 export function ViewerToolbar({
   options,
+  autoLaunch,
   disabled,
   onChange,
+  onAutoLaunchChange,
   measurementButtonRef,
   editorButtonRef,
   onEditor,
@@ -44,7 +43,7 @@ export function ViewerToolbar({
       <FloatingPanel className="viewer-view-panel" aria-label="Вид квартиры">
         <SegmentedControl
           label="Вид квартиры"
-          options={VIEW_OPTIONS}
+          options={PRIMARY_VIEW_MODES}
           value={options.mode}
           disabled={disabled}
           orientation="vertical"
@@ -79,6 +78,12 @@ export function ViewerToolbar({
         <span id="performance-profile-help" className="sr-only">
           Быстрее отключает тени; баланс и качество повышают чёткость изображения и теней.
         </span>
+        <Toggle
+          label="Автозапуск"
+          checked={autoLaunch}
+          disabled={disabled}
+          onCheckedChange={onAutoLaunchChange}
+        />
         <Button
           ref={editorButtonRef}
           className="editor-trigger"
@@ -121,27 +126,6 @@ export function ViewerToolbar({
         >
           Размеры
         </Button>
-        {options.mode === 'cut' && (
-          <div className="cut-height-control">
-            <label htmlFor="cut-height">Высота среза</label>
-            <output htmlFor="cut-height" aria-live="polite">
-              {formatCutHeight(options.cutHeight)} м
-            </output>
-            <input
-              id="cut-height"
-              type="range"
-              min={MIN_CUT_HEIGHT}
-              max={MAX_CUT_HEIGHT}
-              step={CUT_HEIGHT_STEP}
-              value={options.cutHeight}
-              disabled={disabled}
-              aria-label="Высота среза"
-              onChange={(event) =>
-                onChange({ ...options, cutHeight: event.currentTarget.valueAsNumber })
-              }
-            />
-          </div>
-        )}
         {options.flooring && (
           <FloorControls
             selection={options.flooring}
@@ -157,6 +141,42 @@ export function ViewerToolbar({
             onChange={(kitchenHeight) => onChange({ ...options, kitchenHeight })}
           />
         )}
+        <details className="manual-cut">
+          <summary>Ручной срез</summary>
+          <div className="manual-cut-body">
+            <Toggle
+              label="По высоте"
+              checked={options.mode === 'cut'}
+              disabled={disabled}
+              onCheckedChange={(checked) =>
+                onChange({ ...options, mode: checked ? 'cut' : 'auto' })
+              }
+            />
+            <div className="cut-height-control">
+              <label htmlFor="cut-height">Высота среза</label>
+              <output htmlFor="cut-height" aria-live="polite">
+                {formatCutHeight(options.cutHeight)} м
+              </output>
+              <input
+                id="cut-height"
+                type="range"
+                min={MIN_CUT_HEIGHT}
+                max={MAX_CUT_HEIGHT}
+                step={CUT_HEIGHT_STEP}
+                value={options.cutHeight}
+                disabled={disabled}
+                aria-label="Высота среза"
+                onChange={(event) =>
+                  onChange({
+                    ...options,
+                    mode: 'cut',
+                    cutHeight: event.currentTarget.valueAsNumber,
+                  })
+                }
+              />
+            </div>
+          </div>
+        </details>
       </FloatingPanel>
     </div>
   );

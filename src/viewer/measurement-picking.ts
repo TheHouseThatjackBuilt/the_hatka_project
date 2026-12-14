@@ -1,5 +1,6 @@
 import { Raycaster, Vector2, type Camera, type Mesh, type Object3D } from 'three';
 import type { ModelPart } from '../model/types.ts';
+import { AUTO_CUT_HEIGHT } from './cut-height.ts';
 import { CUT_HEIGHT, isClipped } from './scene-resources.ts';
 import type { ViewMode } from './types.ts';
 
@@ -47,6 +48,16 @@ export function pickMeasurementSurface(
   }
   for (const hit of hits) {
     const surface = byMesh.get(hit.object as Mesh)!;
+    if (mode === 'auto') {
+      const clip = !Array.isArray(surface.mesh.material)
+        ? surface.mesh.material.clippingPlanes?.[0]?.constant
+        : undefined;
+      if (!surface.cutCap && clip !== undefined && hit.point.y > clip + 1e-7) continue;
+      const point = hit.point.clone();
+      if (surface.cutCap)
+        point.y = (surface.mesh.userData?.cutHeight as number | undefined) ?? AUTO_CUT_HEIGHT;
+      return { ...surface, point };
+    }
     if (!surface.cutCap && isClipped(surface.part, mode) && hit.point.y > cutHeight + 1e-7)
       continue;
     const point = hit.point.clone();

@@ -75,7 +75,8 @@ test('editing one finish preserves other materials, pillows, hardware and the im
 });
 test('focus reveals the requested object without unhiding other edits', () => {
   const cabinet = item('kitchen-upper-1');
-  assert.equal(obstruction(cabinet, options), 'Выше среза');
+  assert.equal(obstruction(cabinet, options), null);
+  assert.equal(obstruction(cabinet, { ...options, mode: 'cut' }), 'Выше среза');
   const focused = focusObject(
     {
       ...options,
@@ -86,10 +87,24 @@ test('focus reveals the requested object without unhiding other edits', () => {
     cabinet,
   );
   assert.equal(obstruction(cabinet, focused), null);
-  assert.equal(focused.mode, 'cut');
-  assert.equal(focused.cutHeight, 2.6);
+  assert.equal(focused.mode, 'auto');
   assert.deepEqual(focused.editor!.hidden, ['sofa']);
   assert.equal(focused.editor!.focus?.id, cabinet.id);
+  const cutFocused = focusObject(
+    {
+      ...options,
+      mode: 'cut',
+      cutHeight: 1.05,
+      furnitureVisible: false,
+      editor: { ...state, hidden: ['kitchen-upper-1', 'sofa'] },
+    },
+    cabinet,
+  );
+  assert.equal(obstruction(cabinet, cutFocused), null);
+  assert.equal(cutFocused.mode, 'cut');
+  assert.equal(cutFocused.cutHeight, 2.6);
+  assert.deepEqual(cutFocused.editor!.hidden, ['sofa']);
+  assert.equal(cutFocused.editor!.focus?.id, cabinet.id);
 });
 test('edited parts, cut surfaces, instance batches and shadow casters agree on hide and reset', async (t) => {
   const meshes: ApartmentMesh[] = [],
@@ -97,7 +112,7 @@ test('edited parts, cut surfaces, instance batches and shadow casters agree on h
   const scene = (editor: EditorState, cutHeight = 1.05) =>
     React.createElement(ApartmentScene, {
       model,
-      options: { ...options, cutHeight, editor },
+      options: { ...options, mode: 'cut', cutHeight, editor },
       meshes,
       caps,
     });

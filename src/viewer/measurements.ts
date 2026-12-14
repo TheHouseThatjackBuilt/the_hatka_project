@@ -85,14 +85,14 @@ export function createMeasurements(
     (indices.get(id) ?? []).some((index) => {
       const mesh = meshes[index];
       const part = model.parts[index]!;
-      return (
-        mesh &&
-        isWorldVisible(mesh) &&
-        part.group !== 'ceiling' &&
-        !(
-          isClipped(part, options.mode) &&
-          part.pos[1] - part.size[1] / 2 >= effectiveCutHeight(options.mode, options.cutHeight)
-        )
+      if (!mesh || !isWorldVisible(mesh) || part.group === 'ceiling') return false;
+      if (options.mode === 'auto') {
+        const clip = mesh.material.clippingPlanes?.[0]?.constant;
+        return clip === undefined || part.pos[1] - part.size[1] / 2 < clip - 1e-7;
+      }
+      return !(
+        isClipped(part, options.mode) &&
+        part.pos[1] - part.size[1] / 2 >= effectiveCutHeight(options.mode, options.cutHeight)
       );
     });
 

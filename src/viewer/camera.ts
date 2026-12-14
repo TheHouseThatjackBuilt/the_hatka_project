@@ -1,11 +1,18 @@
 import { OrthographicCamera, Vector3 } from 'three';
 import { CUT_HEIGHT, isClipped } from './scene-resources.ts';
+import type { ModelPart } from '../model/types.ts';
 import type { ApartmentMesh, FitRect, ViewMode, Viewport } from './types.ts';
+import type { AutoCutPose } from './wall-cut.ts';
 
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 6;
 const FIT_FILL = 0.88;
 const clampZoom = (value: number) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
+
+export interface CameraAutoCutHooks {
+  partCutAtPose(part: ModelPart, index: number, pose: AutoCutPose): number | undefined;
+  preferredNormal?(objectId: string): readonly [number, number] | undefined;
+}
 
 export function createCameraController(
   area: Viewport,
@@ -14,6 +21,7 @@ export function createCameraController(
   getFitRect: () => FitRect | undefined = () => undefined,
   now: () => number = () => performance.now(),
   getCutHeight: () => number = () => CUT_HEIGHT,
+  autoCutHooks?: CameraAutoCutHooks,
 ) {
   const camera = new OrthographicCamera(-8, 8, 6, -6, 0.1, 100);
   const target = new Vector3();
@@ -23,7 +31,7 @@ export function createCameraController(
   let angle = -0.2;
   let elevation = 1.04;
   let zoom = 1;
-  let mode: ViewMode = 'cut';
+  let mode: ViewMode = 'auto';
   let pendingFit = false;
   let initialized = false;
   let framed = true;
@@ -95,6 +103,47 @@ export function createCameraController(
     }
   }
   const hasSize = () => area.clientWidth > 0 && area.clientHeight > 0;
+
+  function clampedFitRect(width: number, height: number): FitRect {
+    const requested = getFitRect();
+    let rect: FitRect = { left: 0, top: 0, width, height };
+    if (requested && Object.values(requested).every(Number.isFinite)) {
+      const left = Math.max(0, requested.left),
+        top = Math.max(0, requested.top);
+      const right = Math.min(width, requested.left + requested.width);
+      const bottom = Math.min(height, requested.top + requested.height);
+      if (right > left && bottom > top)
+        rect = { left, top, width: right - left, height: bottom - top };
+    }
+    return rect;
+  }
+
+  function getViewPose(): AutoCutPose {
+    const camDir: readonly [number, number] = [Math.sin(angle), Math.cos(angle)];
+    if (!hasSize()) {
+      return {
+        camDir,
+        aim: [5.12 + panOffset.x, 3.92 + panOffset.z],
+        zoom,
+      };
+    }
+    const width = area.clientWidth;
+    const height = area.clientHeight;
+    const rect = clampedFitRect(width, height);
+    const ndcX = (2 * (rect.left + rect.width / 2)) / width - 1;
+    const ndcY = 1 - (2 * (rect.top + rect.height / 2)) / height;
+    const rayOrigin = new Vector3(ndcX, ndcY, -1).unproject(camera);
+    const rayDir = new Vector3(0, 0, -1).transformDirection(camera.matrixWorld);
+    if (Math.abs(rayDir.y) < 1e-5) {
+      return { camDir, aim: [target.x, target.z], zoom };
+    }
+    const t = (0.35 - rayOrigin.y) / rayDir.y;
+    return {
+      camDir,
+      aim: [rayOrigin.x + t * rayDir.x, rayOrigin.z + t * rayDir.z],
+      zoom,
+    };
+  }
 
   function update() {
     if (!hasSize()) return;
@@ -202,31 +251,49 @@ export function createCameraController(
         : Math.PI;
       elevation = 0.62;
       update();
+    } else if (objectId && mode === 'auto') {
+      const normal = autoCutHooks?.preferredNormal?.(objectId);
+      if (normal) {
+        const [nx, nz] = normal;
+        if (nx * Math.sin(angle) + nz * Math.cos(angle) < 0.25) {
+          angle = Math.atan2(nx, nz) - 0.18;
+          elevation = Math.min(elevation, 0.72);
+          update();
+        }
+      }
     }
     const width = area.clientWidth,
       height = area.clientHeight;
-    let rect: FitRect = { left: 0, top: 0, width, height };
-    if (requested && Object.values(requested).every(Number.isFinite)) {
-      const left = Math.max(0, requested.left),
-        top = Math.max(0, requested.top);
-      const right = Math.min(width, requested.left + requested.width);
-      const bottom = Math.min(height, requested.top + requested.height);
-      if (right > left && bottom > top)
-        rect = { left, top, width: right - left, height: bottom - top };
-    }
+    const rect = clampedFitRect(width, height);
     let minX = Infinity,
       maxX = -Infinity,
       minY = Infinity,
       maxY = -Infinity;
     const corner = new Vector3();
-    for (const mesh of meshes) {
-      if (!mesh.visible || !mesh.parent?.visible) continue;
+    const poseForFit = mode === 'auto' ? getViewPose() : undefined;
+    for (let index = 0; index < meshes.length; index++) {
+      const mesh = meshes[index];
+      if (!mesh) continue;
       const part = mesh.userData;
       if (objectId && part.measurementId !== objectId) continue;
+      const partCut =
+        mode === 'auto'
+          ? autoCutHooks
+            ? autoCutHooks.partCutAtPose(part, index, poseForFit!)
+            : mesh.material.clippingPlanes?.[0]?.constant
+          : isClipped(part, mode)
+            ? getCutHeight()
+            : undefined;
+      if (
+        (!mesh.visible || !mesh.parent?.visible) &&
+        !(objectId && mode === 'auto' && autoCutHooks && partCut === undefined)
+      )
+        continue;
       const bottom = part.pos[1] - part.size[1] / 2;
-      const top = isClipped(part, mode)
-        ? Math.min(getCutHeight(), part.pos[1] + part.size[1] / 2)
-        : part.pos[1] + part.size[1] / 2;
+      const top =
+        partCut !== undefined
+          ? Math.min(partCut, part.pos[1] + part.size[1] / 2)
+          : part.pos[1] + part.size[1] / 2;
       if (top < bottom) continue;
       const cosine = Math.cos(part.rot),
         sine = Math.sin(part.rot);
@@ -328,6 +395,7 @@ export function createCameraController(
 
   return {
     camera,
+    getViewPose,
     update,
     advance,
     stop,

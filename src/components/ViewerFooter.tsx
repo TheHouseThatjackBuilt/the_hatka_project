@@ -11,6 +11,7 @@ interface ViewerFooterProps {
   editing: boolean;
   mode: ViewMode;
   cutHeight: number;
+  focusRoomLabel?: string;
   disabled: boolean;
   onRotate(angle: number): void;
   onZoom(factor: number): void;
@@ -58,6 +59,7 @@ export function ViewerFooter({
   editing,
   mode,
   cutHeight,
+  focusRoomLabel,
   disabled,
   onRotate,
   onZoom,
@@ -112,9 +114,13 @@ export function ViewerFooter({
       </aside>
       <footer id="ap-footer">
         <StatusBadge id="ap-state" aria-live="polite">
-          {mode === 'cut'
-            ? `Потолки 2,70 м · разрез на ${formatCutHeight(cutHeight)} м`
-            : MODE_TEXT[mode]}
+          {mode === 'auto'
+            ? focusRoomLabel
+              ? `Автосрез · ${focusRoomLabel}`
+              : MODE_TEXT.auto
+            : mode === 'cut'
+              ? `Потолки 2,70 м · разрез на ${formatCutHeight(cutHeight)} м`
+              : MODE_TEXT[mode]}
         </StatusBadge>
         <ViewerHelp ready={!disabled} editing={editing} />
       </footer>

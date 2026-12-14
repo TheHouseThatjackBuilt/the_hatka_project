@@ -7,6 +7,7 @@ type KitchenSurfaceKind = 'wood' | 'tile';
 type KitchenSurfaceHooks = {
   onBeforeCompile: THREE.MeshStandardMaterial['onBeforeCompile'];
   customProgramCacheKey: () => string;
+  setLed?: (lightHeight?: number) => void;
 };
 
 const WOOD_VERTEX = /* glsl */ `
@@ -71,9 +72,24 @@ export function kitchenSurfaceShader(
   const width = Math.max(tileSize[0], 0.001);
   const height = Math.max(tileSize[1], 0.001);
   const grout = new THREE.Color(GREEN_TILE_GROUT_COLOR);
-  const cacheKey = `kitchen-surface:v5:${kind}:${width}:${height}:${lightHeight ?? 'unlit'}`;
+  const cacheKey = `kitchen-surface:v6:${kind}:${width}:${height}`;
+  const tileUniforms =
+    kind === 'tile'
+      ? {
+          kitchenTileSize: { value: new THREE.Vector2(width, height) },
+          kitchenGroutColor: { value: grout },
+          kitchenLedHeight: { value: lightHeight ?? 0 },
+          kitchenLedStrength: { value: lightHeight === undefined ? 0 : 0.1 },
+        }
+      : undefined;
 
   return {
+    setLed:
+      tileUniforms &&
+      ((nextHeight?: number) => {
+        tileUniforms.kitchenLedHeight.value = nextHeight ?? 0;
+        tileUniforms.kitchenLedStrength.value = nextHeight === undefined ? 0 : 0.1;
+      }),
     onBeforeCompile(shader) {
       shader.vertexShader = shader.vertexShader.replace(
         '#include <common>',
@@ -133,10 +149,7 @@ export function kitchenSurfaceShader(
           vec2 bevel=(smoothstep(vec2(.0),vec2(.007),kitchenTileLocal)-smoothstep(vec2(.0),vec2(.007),kitchenTileSize-kitchenTileLocal));
           normal=normalize(normal+vec3(ripple*.17+bevel*.24,0.)*kitchenTileMask);`,
         );
-        shader.uniforms.kitchenTileSize = { value: new THREE.Vector2(width, height) };
-        shader.uniforms.kitchenGroutColor = { value: grout };
-        shader.uniforms.kitchenLedHeight = { value: lightHeight ?? 0 };
-        shader.uniforms.kitchenLedStrength = { value: lightHeight === undefined ? 0 : 0.1 };
+        Object.assign(shader.uniforms, tileUniforms);
         // A continuous indirect wash approximates the long LED strip without animated effects.
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',

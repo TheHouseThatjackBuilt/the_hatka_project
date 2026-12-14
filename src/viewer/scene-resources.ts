@@ -1,14 +1,28 @@
 import * as THREE from 'three';
-import type { ApartmentModel } from '../model/types.ts';
-import { DEFAULT_CUT_HEIGHT } from './cut-height.ts';
+import type { ApartmentModel, ModelPart } from '../model/types.ts';
+import { AUTO_CUT_HEIGHT, DEFAULT_CUT_HEIGHT, UNCLIPPED_CUT_HEIGHT } from './cut-height.ts';
 import { createDoorGlassRelief } from './door-glass-relief.ts';
+import type { ViewMode } from './types.ts';
+import type { AutoCutState } from './wall-cut.ts';
 
 export const CUT_HEIGHT = DEFAULT_CUT_HEIGHT;
 
-const CLIPPED_GROUPS = new Set(['walls', 'windows', 'doors', 'furniture']);
+export const CLIPPED_GROUPS = new Set(['walls', 'windows', 'doors', 'furniture']);
 
-export function isClipped(part: { group: string }, mode: 'cut' | 'full' | 'top') {
-  return mode !== 'full' && CLIPPED_GROUPS.has(part.group);
+export function isClipped(part: { group: string }, mode: ViewMode) {
+  return (mode === 'cut' || mode === 'top') && CLIPPED_GROUPS.has(part.group);
+}
+
+export function partEffectiveCut(
+  part: ModelPart,
+  index: number,
+  mode: ViewMode,
+  cutHeight: number,
+  autoCut?: AutoCutState,
+): number | undefined {
+  if (mode === 'full') return undefined;
+  if (mode === 'auto') return autoCut?.isPartCut(index) ? AUTO_CUT_HEIGHT : undefined;
+  return CLIPPED_GROUPS.has(part.group) ? cutHeight : undefined;
 }
 
 export interface SceneResources {
@@ -20,6 +34,8 @@ export interface SceneResources {
   materials: Record<string, THREE.MeshStandardMaterial>;
   capMaterial: THREE.MeshStandardMaterial;
   clippingPlane: THREE.Plane;
+  autoClippingPlane: THREE.Plane;
+  standingClippingPlane: THREE.Plane;
   dispose(): void;
 }
 
@@ -74,12 +90,16 @@ export function createSceneResources(model: ApartmentModel): SceneResources {
   };
   const capMaterial = new THREE.MeshStandardMaterial({ color: 0x9a958b, roughness: 1 });
   const clippingPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), CUT_HEIGHT);
+  const autoClippingPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), AUTO_CUT_HEIGHT);
+  const standingClippingPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), UNCLIPPED_CUT_HEIGHT);
   let disposed = false;
   return {
     geometries,
     materials,
     capMaterial,
     clippingPlane,
+    autoClippingPlane,
+    standingClippingPlane,
     dispose() {
       if (disposed) return;
       disposed = true;
