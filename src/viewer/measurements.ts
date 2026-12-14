@@ -19,6 +19,7 @@ import type { CanvasMeasurementInteraction } from './controls.ts';
 import { isClipped } from './scene-resources.ts';
 import { effectiveCutHeight } from './cut-height.ts';
 import { withKitchenHeight } from '../model/kitchen-height.ts';
+import { roomOf } from './editor.ts';
 import './measurements.css';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -37,6 +38,7 @@ export function createMeasurements(
   initialOptions: ViewerOptions,
   invalidate: () => void,
   onChange: (snapshot: MeasurementSnapshot) => void,
+  onSelectObject: (id: string | null) => void = () => {},
 ) {
   let model = withKitchenHeight(sourceModel, initialOptions.kitchenHeight);
   const data = model.measurements;
@@ -75,7 +77,10 @@ export function createMeasurements(
   let disposed = false;
   let previousVisible = '';
   let distanceCache: { key: string; value: ReturnType<typeof regionsDistance> } | null = null;
-  const enabled = () => !!data && options.measurementTool !== 'off' && !disposed;
+  const editing = () =>
+    !!options.editor?.active && options.measurementTool === 'off' && !options.interior;
+  const enabled = () => !!data && (options.measurementTool !== 'off' || editing()) && !disposed;
+  let hovered: string | null = null;
   const visible = (id: string) =>
     (indices.get(id) ?? []).some((index) => {
       const mesh = meshes[index];
@@ -190,6 +195,21 @@ export function createMeasurements(
             regionContains([hit.point.x, hit.point.z], room.region),
           )?.id
         : undefined;
+    if (editing()) {
+      if (overlay.style.display !== 'none') {
+        overlay.replaceChildren();
+        overlay.style.display = 'none';
+      }
+      const part = dragging ? undefined : pick(pendingTap ?? pointer)?.part;
+      const id = part?.measurementId;
+      hovered = part?.group === 'furniture' && id && roomOf(id) ? id : null;
+      canvas.style.cursor = dragging ? 'grabbing' : hovered ? 'pointer' : 'grab';
+      if (pendingTap) {
+        pendingTap = null;
+        onSelectObject(hovered);
+      }
+      return;
+    }
     let hit = enabled() && !dragging && !suppressed && !pinned ? pick(pointer) : null;
     if (enabled() && pendingTap) {
       const tapped = pick(pendingTap);
@@ -450,6 +470,7 @@ export function createMeasurements(
   }
   return {
     interaction,
+    hovered: () => hovered,
     update,
     command(command: MeasurementCommand) {
       if (command.type === 'clear') clear();
@@ -457,6 +478,15 @@ export function createMeasurements(
     },
     setOptions(next: ViewerOptions) {
       inactive = false;
+      if (
+        next.editor?.active !== options.editor?.active ||
+        next.interior !== options.interior ||
+        next.editor?.hidden !== options.editor?.hidden
+      ) {
+        hovered = null;
+        pointer = null;
+        pendingTap = null;
+      }
       if (next.kitchenHeight !== options.kitchenHeight) {
         model = withKitchenHeight(sourceModel, next.kitchenHeight);
         targets.clear();

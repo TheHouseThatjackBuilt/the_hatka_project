@@ -16,7 +16,7 @@ function claimFirstVisit() {
   return true;
 }
 
-export function ViewerHelp({ ready }: { ready: boolean }) {
+export function ViewerHelp({ ready, editing }: { ready: boolean; editing: boolean }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [manual, setManual] = useState(false);
@@ -42,8 +42,9 @@ export function ViewerHelp({ ready }: { ready: boolean }) {
     return cancelTimer;
   }, [ready]);
 
+  const visible = open && (manual || !editing);
   useEffect(() => {
-    if (!open) return;
+    if (!visible) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       event.preventDefault();
@@ -55,7 +56,7 @@ export function ViewerHelp({ ready }: { ready: boolean }) {
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open]);
+  }, [visible]);
 
   return (
     <div className="viewer-help">
@@ -63,7 +64,7 @@ export function ViewerHelp({ ready }: { ready: boolean }) {
         ref={trigger}
         size="sm"
         variant="ghost"
-        aria-expanded={open}
+        aria-expanded={visible}
         aria-controls={id}
         onClick={() => {
           cancelTimer();
@@ -76,7 +77,7 @@ export function ViewerHelp({ ready }: { ready: boolean }) {
       >
         <span aria-hidden="true">?</span> Управление
       </Button>
-      {open && (
+      {visible && (
         <div id={id} className="viewer-help-content" role="status" aria-live="polite">
           <p>Мышь: вращение — левая кнопка, перемещение — правая или Shift, масштаб — колёсико.</p>
           <p>Сенсорный экран: один палец вращает, два — перемещают и меняют масштаб.</p>
@@ -86,6 +87,10 @@ export function ViewerHelp({ ready }: { ready: boolean }) {
               <p>
                 «Вписать» сохраняет ракурс, «Сбросить» возвращает исходный срез, «Вид сверху» —
                 план.
+              </p>
+              <p>
+                В редакторе выберите предмет на модели или в списке. «В фокус» приближает предмет,
+                при необходимости поднимая срез. Escape возвращает список и затем закрывает панель.
               </p>
             </>
           )}

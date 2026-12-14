@@ -10,6 +10,8 @@ import { useApartmentViewer } from './hooks/useApartmentViewer.ts';
 import { DEFAULT_VIEWER_OPTIONS } from './viewer/options.ts';
 import { readKitchenHeight, writeKitchenHeight } from './viewer/kitchen-options.ts';
 import { MeasurementPanel } from './components/MeasurementPanel.tsx';
+import { ObjectEditor } from './components/ObjectEditor.tsx';
+import { initialEditor, roomOf, type RoomId } from './viewer/editor.ts';
 import {
   DEFAULT_FLOOR_SELECTION,
   readFloorSelection,
@@ -49,6 +51,29 @@ export function App() {
     writeKitchenHeight(window.localStorage, options.kitchenHeight);
   }, [options.kitchenHeight]);
   const measurementButtonRef = useRef<HTMLButtonElement>(null);
+  const editorButtonRef = useRef<HTMLButtonElement>(null);
+  const [room, setRoom] = useState<RoomId>('living');
+  const selectObject = useCallback((id: string | null) => {
+    const owner = id ? roomOf(id) : undefined;
+    if (owner) setRoom(owner);
+    setOptions((current) =>
+      current.editor?.active
+        ? { ...current, editor: { ...current.editor, selected: id, focus: undefined } }
+        : current,
+    );
+  }, []);
+  const closeEditor = useCallback(() => {
+    setOptions((current) => ({
+      ...current,
+      editor: {
+        ...(current.editor ?? initialEditor),
+        active: false,
+        selected: null,
+        focus: undefined,
+      },
+    }));
+    editorButtonRef.current?.focus();
+  }, []);
   const [interior, setInterior] = useState<ViewerOptions['interior']>();
   const [lighting, setLighting] = useState<Lighting>('day');
   const view = useMemo<ViewerOptions>(
@@ -69,10 +94,8 @@ export function App() {
   const onModeChange = useCallback((mode: ViewMode) => {
     setOptions((current) => ({ ...current, mode }));
   }, []);
-  const { viewportRef, labelsRef, fitAreaRef, viewerRef, status, measurement } = useApartmentViewer(
-    view,
-    onModeChange,
-  );
+  const { viewportRef, labelsRef, fitAreaRef, viewerRef, status, measurement, objects } =
+    useApartmentViewer(view, onModeChange, selectObject);
   const disabled = status !== 'ready';
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -92,6 +115,11 @@ export function App() {
         setInterior(undefined);
         return;
       }
+      if (event.key === 'Escape' && options.editor?.active) {
+        if (options.editor.selected) selectObject(null);
+        else closeEditor();
+        return;
+      }
       if (event.key !== 'Escape' || options.measurementTool === 'off') return;
       if (
         measurement.pinned ||
@@ -107,7 +135,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [measurement, options.measurementTool, interior]);
+  }, [measurement, options.measurementTool, interior, options.editor, selectObject, closeEditor]);
 
   return (
     <main id="apartment-view" className="hatka-theme" data-interior={interior}>
@@ -128,7 +156,7 @@ export function App() {
               className="hatka-button hatka-button--secondary hatka-control--sm"
               href={MODEL_DOWNLOAD_URL}
               download
-              title="Кухня 950 мм. Базовые формы без детальной ткани, листвы и световых эффектов"
+              title="Исходная расстановка и цвета, кухня 950 мм. Изменения редактора и эффекты просмотра не входят в GLB"
             >
               Исходный GLB
             </a>
@@ -148,6 +176,16 @@ export function App() {
         disabled={disabled}
         onChange={setOptions}
         measurementButtonRef={measurementButtonRef}
+        editorButtonRef={editorButtonRef}
+        onEditor={() => {
+          if (options.editor?.active) closeEditor();
+          else
+            setOptions((current) => ({
+              ...current,
+              measurementTool: 'off',
+              editor: { ...(current.editor ?? initialEditor), active: true },
+            }));
+        }}
       />
       <ViewerViewport
         viewportRef={viewportRef}
@@ -156,6 +194,17 @@ export function App() {
         downloadUrl={MODEL_DOWNLOAD_URL}
       />
       <div className="viewer-fit-area" ref={fitAreaRef} aria-hidden="true" />
+      {status === 'ready' && !interior && options.editor?.active && (
+        <ObjectEditor
+          options={options}
+          objects={objects}
+          room={room}
+          onRoom={setRoom}
+          onChange={setOptions}
+          onSelect={selectObject}
+          onClose={closeEditor}
+        />
+      )}
       {status === 'ready' && !interior && (
         <MeasurementPanel
           tool={options.measurementTool}
@@ -171,6 +220,7 @@ export function App() {
       )}
       {!interior && (
         <ViewerFooter
+          editing={!!options.editor?.active}
           mode={options.mode}
           cutHeight={options.cutHeight}
           disabled={disabled}

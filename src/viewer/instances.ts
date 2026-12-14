@@ -19,6 +19,9 @@ export function batchPrimitives(parent: Group, meshes: ApartmentMesh[], caps?: M
       part.group === 'floor' ||
       part.group === 'ceiling' ||
       part.measurementId === 'sofa' ||
+      part.mat === 'leaf' ||
+      part.mat === 'leaf_dark' ||
+      part.name === 'Dining vase spray' ||
       part.mat === 'green_tile' ||
       part.mat === 'projection' ||
       part.name === 'Coffee decor checkerboard' ||
@@ -28,7 +31,17 @@ export function batchPrimitives(parent: Group, meshes: ApartmentMesh[], caps?: M
       return;
     // A clipped and an unclipped material can have the same palette ID.
     const clip = mesh.material.clippingPlanes?.length ? 'cut' : 'whole';
-    collect([part.group, mesh.geometry.id, part.mat, clip, mesh.castShadow].join('/'), mesh);
+    collect(
+      [
+        part.group,
+        mesh.geometry.id,
+        part.mat,
+        mesh.material.color.getHexString(),
+        clip,
+        mesh.castShadow,
+      ].join('/'),
+      mesh,
+    );
   });
   caps?.forEach((mesh) => {
     if (isWorldVisible(mesh) && !Array.isArray(mesh.material) && !mesh.material.transparent)

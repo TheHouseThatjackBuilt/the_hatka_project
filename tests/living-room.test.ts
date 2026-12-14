@@ -11,6 +11,11 @@ import { FoliageGeometry } from '../src/viewer/foliage.tsx';
 import { ROOM_LIGHTS } from '../src/viewer/room-light.tsx';
 
 const model = buildApartment();
+const firstLivingRoom = parseApartmentModel(
+  JSON.parse(
+    readFileSync(new URL('./fixtures/apartment-living-2026-12-13.json', import.meta.url), 'utf8'),
+  ),
+);
 const previous = parseApartmentModel(
   JSON.parse(
     readFileSync(new URL('./fixtures/apartment-kitchen-2026-09-30.json', import.meta.url), 'utf8'),
@@ -22,7 +27,7 @@ test('living room update preserves other rooms, fixed structure, clearances and 
   const room =
     /^(Sofa |TV console |Projector screen|Living |Coffee decor |Console |Dining |Kitchen (base [24]|worktop |sink |mixer|appliance tower|oven |track )|Lounge |Counter decor |Window garden |North window 1 mullion)/;
   const unchanged = (data: typeof model) => data.parts.filter((p) => !room.test(p.name));
-  assert.deepEqual(unchanged(model), unchanged(previous));
+  assert.deepEqual(unchanged(firstLivingRoom), unchanged(previous));
   assert.deepEqual(model.flooring, previous.flooring);
   assert.deepEqual(model.labels, previous.labels);
   assert.deepEqual(model.measurements!.rooms, previous.measurements!.rooms);
@@ -40,6 +45,27 @@ test('living room update preserves other rooms, fixed structure, clearances and 
   close(coffee.size[2], 0.86);
   const sofa = model.measurements!.targets.find((t) => t.id === 'sofa')!;
   assert.ok(coffee.origin[2] - coffee.size[2] / 2 > sofa.origin[2] + sofa.size[2] / 2);
+});
+
+test('only the two pet bowls and oven surround differ from the first living room export', () => {
+  const other = (id?: string) => !['pet-bowl-1', 'pet-bowl-2', 'kitchen-base-4'].includes(id ?? '');
+  const rest = (a: typeof model) => ({
+    ...a,
+    parts: a.parts.filter((p) => other(p.measurementId)),
+    measurements: {
+      ...a.measurements,
+      targets: a.measurements!.targets.filter((t) => other(t.id)),
+    },
+  });
+  assert.deepEqual(rest(model), rest(firstLivingRoom));
+  assert.deepEqual(
+    model.parts.filter((p) => p.name === 'Kitchen base 4 / stile').map((p) => p.size[0]),
+    [0.039, 0.025],
+  );
+  assert.deepEqual(
+    model.parts.filter((p) => p.name === 'Pet bowl recess').map((p) => p.pos[0]),
+    [0.495, 0.666],
+  );
 });
 
 test('sink opening, bowl, movable counter decor and oven stay aligned at all three heights', () => {

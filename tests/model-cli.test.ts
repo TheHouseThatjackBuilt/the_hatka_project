@@ -28,7 +28,7 @@ test('CLI supports another working directory, spaces in paths, and read-only sta
   const build = run(directory, ...args);
   assert.equal(build.status, 0, build.stderr);
   const expected = JSON.parse(
-    readFileSync(new URL('./fixtures/apartment-living-2026-12-13.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('./fixtures/apartment-living-2026-12-14.json', import.meta.url), 'utf8'),
   );
   assert.equal(JSON.parse(build.stdout).parts, expected.parts.length);
   const names = readdirSync(output).sort();

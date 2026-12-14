@@ -28,6 +28,7 @@ const camera = (): CameraController => ({
   reset() {},
   setReducedMotion() {},
   fit() {},
+  reframeEditor() {},
   setMode() {},
   panPixels() {},
   rotate() {},

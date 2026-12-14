@@ -131,15 +131,17 @@ function weave(shader: THREE.WebGLProgramParametersWithUniforms) {
 }
 export function Cloth({
   part,
+  tint,
   environment,
   overview,
 }: {
   part: Upholstery;
+  tint?: string;
   environment: number;
   overview: boolean;
 }) {
   const cushion = part.profile === 'pillow' || part.profile === 'bolster';
-  const color = finishes[part.finish][1];
+  const color = tint ?? finishes[part.finish][1];
   return (
     <React.Fragment>
       <SoftMesh args={[part, overview]} attach="geometry" />

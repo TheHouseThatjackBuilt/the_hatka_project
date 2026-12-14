@@ -27,6 +27,7 @@ export function RoomLight({ options }: { options: ViewerOptions }) {
       {options.furnitureVisible &&
         !day &&
         Object.entries(ROOM_LIGHTS).map(([id, position]) => {
+          if (options.editor?.hidden.includes(id)) return null;
           const track = id.endsWith('track');
           if (cinema && track) return null;
           const local = id === 'sconce' || id === 'console-lamp';
@@ -42,7 +43,7 @@ export function RoomLight({ options }: { options: ViewerOptions }) {
             />
           );
         })}
-      {cinema && (
+      {cinema && options.furnitureVisible && !options.editor?.hidden.includes('projector') && (
         <pointLight
           name="projection-glow"
           position={[0.98, 1.39, 2.82]}
