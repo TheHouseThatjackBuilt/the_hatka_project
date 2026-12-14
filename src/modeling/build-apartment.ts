@@ -9,6 +9,8 @@ import { buildDoors } from './shell/doors.ts';
 import { buildCeiling } from './shell/ceiling.ts';
 import { buildLivingRoom } from './rooms/living-room.ts';
 import { buildKitchen } from './rooms/kitchen.ts';
+import { buildDining } from './rooms/dining.ts';
+import { buildLivingDetails } from './rooms/living-details.ts';
 import { buildStudy } from './rooms/study.ts';
 import { buildHall } from './rooms/hall.ts';
 import { buildMainBathroom } from './rooms/main-bathroom.ts';
@@ -26,6 +28,8 @@ export function buildApartment(): ApartmentModel {
   buildDoors(model);
   buildLivingRoom(model);
   buildKitchen(model);
+  buildDining(model);
+  buildLivingDetails(model);
   buildStudy(model);
   buildHall(model);
   buildMainBathroom(model);

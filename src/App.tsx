@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from './components/ui/Button.tsx';
-import { SegmentedControl } from './components/ui/SegmentedControl.tsx';
+import { SHOTS, type Lighting } from './viewer/interior.ts';
+import { RoomViews } from './components/RoomViews.tsx';
 import type { ViewerOptions, ViewMode } from './viewer/types.ts';
 import { ViewerToolbar } from './components/ViewerToolbar.tsx';
 import { ViewerViewport } from './components/ViewerViewport.tsx';
@@ -49,19 +50,21 @@ export function App() {
   }, [options.kitchenHeight]);
   const measurementButtonRef = useRef<HTMLButtonElement>(null);
   const [interior, setInterior] = useState<ViewerOptions['interior']>();
+  const [lighting, setLighting] = useState<Lighting>('day');
   const view = useMemo<ViewerOptions>(
     () =>
       interior
         ? {
             ...options,
             interior,
+            lighting,
             mode: 'full',
             measurementTool: 'off',
             furnitureVisible: true,
             labelsVisible: false,
           }
         : options,
-    [options, interior],
+    [options, interior, lighting],
   );
   const onModeChange = useCallback((mode: ViewMode) => {
     setOptions((current) => ({ ...current, mode }));
@@ -73,12 +76,23 @@ export function App() {
   const disabled = status !== 'ready';
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (
+        interior &&
+        (event.key === 'ArrowRight' || event.key === 'ArrowLeft') &&
+        !(event.target instanceof Element && event.target.closest('input,[role="combobox"]'))
+      ) {
+        const index = SHOTS.findIndex((shot) => shot.id === interior);
+        setInterior(
+          SHOTS[(index + SHOTS.length + (event.key === 'ArrowLeft' ? -1 : 1)) % SHOTS.length]!.id,
+        );
+        return;
+      }
       if (event.key === 'Escape' && interior) {
         setInterior(undefined);
         return;
       }
-      if (event.defaultPrevented || event.key !== 'Escape' || options.measurementTool === 'off')
-        return;
+      if (event.key !== 'Escape' || options.measurementTool === 'off') return;
       if (
         measurement.pinned ||
         measurement.pointCount > 0 ||
@@ -99,7 +113,7 @@ export function App() {
     <main id="apartment-view" className="hatka-theme" data-interior={interior}>
       <header className="page-header">
         <h1>
-          Хатка <span>{interior ? '· Диван в гостиной' : '· 3D-модель квартиры'}</span>
+          Хатка <span>{interior ? '· Кухня-гостиная' : '· 3D-модель квартиры'}</span>
         </h1>
         <div className="view-actions">
           <Button
@@ -107,31 +121,28 @@ export function App() {
             disabled={disabled}
             onClick={() => setInterior(interior ? undefined : 'front')}
           >
-            {interior ? 'К квартире' : 'Диван'}
+            {interior ? 'К квартире' : 'Кухня-гостиная'}
           </Button>
-          {interior ? (
-            <SegmentedControl
-              size="sm"
-              label="Ракурс дивана"
-              options={[
-                { value: 'front', label: 'Спереди' },
-                { value: 'side', label: 'Сбоку' },
-              ]}
-              value={interior}
-              onValueChange={(v) => setInterior(v === 'side' ? 'side' : 'front')}
-            />
-          ) : (
+          {!interior && (
             <a
               className="hatka-button hatka-button--secondary hatka-control--sm"
               href={MODEL_DOWNLOAD_URL}
               download
-              title="Исходный экспорт с прежним диваном и кухней 950 мм, без пробных материалов и вариантов высоты"
+              title="Кухня 950 мм. Базовые формы без детальной ткани, листвы и световых эффектов"
             >
               Исходный GLB
             </a>
           )}
         </div>
       </header>
+      {interior && (
+        <RoomViews
+          view={interior}
+          onView={setInterior}
+          lighting={lighting}
+          onLighting={setLighting}
+        />
+      )}
       <ViewerToolbar
         options={options}
         disabled={disabled}

@@ -20,6 +20,9 @@ export function batchPrimitives(parent: Group, meshes: ApartmentMesh[], caps?: M
       part.group === 'ceiling' ||
       part.measurementId === 'sofa' ||
       part.mat === 'green_tile' ||
+      part.mat === 'projection' ||
+      part.name === 'Coffee decor checkerboard' ||
+      part.name === 'Console decor calendar page' ||
       part.mat === 'kitchen_wood'
     )
       return;

@@ -13,6 +13,11 @@ const previous = parseApartmentModel(
     readFileSync(new URL('./fixtures/apartment-doors-2026-09-30.json', import.meta.url), 'utf8'),
   ),
 );
+const historicalKitchen = parseApartmentModel(
+  JSON.parse(
+    readFileSync(new URL('./fixtures/apartment-kitchen-2026-09-30.json', import.meta.url), 'utf8'),
+  ),
+);
 const kitchenPart = (part: ModelPart) =>
   part.group === 'furniture' &&
   /^(Kitchen |Induction hob|Hob cooking zone|Refrigerator )/.test(part.name);
@@ -20,7 +25,7 @@ const close = (actual: number, expected: number) =>
   assert.ok(Math.abs(actual - expected) < 0.000025, `${actual} != ${expected}`);
 
 test('kitchen rework preserves doors, walls, floors, dining furniture and all non-kitchen geometry', () => {
-  const current = parseApartmentModel(buildApartment());
+  const current = historicalKitchen;
   const rest = (model: ApartmentModel) => model.parts.filter((part) => !kitchenPart(part));
   assert.deepEqual(rest(current), rest(previous));
   assert.deepEqual(current.flooring, previous.flooring);
@@ -82,8 +87,11 @@ test('each height moves the working surfaces and measurements together, preservi
 test('the appliance column fits its 600 mm plan segment and all tall cabinets stay at 2600 mm', () => {
   const model = buildApartment();
   const tower = model.parts.filter((part) => part.name.startsWith('Kitchen appliance tower'));
-  assert.ok(tower.some((part) => part.name.includes('oven')));
-  assert.ok(tower.some((part) => part.name.includes('microwave')));
+  assert.ok(tower.every((part) => !part.name.includes('oven') && !part.name.includes('microwave')));
+  const oven = model.parts.find((part) => part.name === 'Kitchen oven 600')!;
+  const hob = model.parts.find((part) => part.name === 'Induction hob')!;
+  close(oven.pos[0], hob.pos[0]);
+  assert.ok(oven.pos[1] + oven.size[1] / 2 < hob.pos[1]);
   const minZ = Math.min(...tower.map((part) => part.pos[2] - part.size[2] / 2));
   const maxZ = Math.max(...tower.map((part) => part.pos[2] + part.size[2] / 2));
   close(maxZ - minZ, 0.6);

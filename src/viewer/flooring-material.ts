@@ -69,7 +69,9 @@ if (vFloorTop > 0.5) {
   float edge = min(min(local.x, floorSize.x - local.x), min(local.y, floorSize.y - local.y));
   float aa = max(max(fwidth(axes.x), fwidth(axes.y)), 0.0001);
   float tile = smoothstep(-aa, aa, edge);
-  diffuseColor.rgb = mix(floorGroutColor, wood, tile);
+  float seam=smoothstep(.0,.004,edge);
+  wood*=.96+.08*random.y;
+  diffuseColor.rgb = mix(floorGroutColor, wood*(.84+.16*seam), tile);
 }
 `;
 
@@ -93,7 +95,7 @@ export function createFloorPreviewResources(
   const material = new THREE.MeshStandardMaterial({
     name: 'Керамогранит под дерево · пробное покрытие',
     color: '#ad8b69',
-    roughness: 0.85,
+    roughness: 0.56,
     metalness: 0,
   });
   material.onBeforeCompile = (shader) => {
@@ -110,7 +112,7 @@ export function createFloorPreviewResources(
       '#include <map_fragment>\n' + fragmentPattern,
     );
   };
-  material.customProgramCacheKey = () => 'hatka-floor-preview-v1';
+  material.customProgramCacheKey = () => 'hatka-floor-preview-v2';
   let texture: THREE.Texture;
   try {
     texture = loader.load(

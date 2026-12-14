@@ -71,7 +71,7 @@ export function kitchenSurfaceShader(
   const width = Math.max(tileSize[0], 0.001);
   const height = Math.max(tileSize[1], 0.001);
   const grout = new THREE.Color(GREEN_TILE_GROUT_COLOR);
-  const cacheKey = `kitchen-surface:v4:${kind}:${width}:${height}:${lightHeight ?? 'unlit'}`;
+  const cacheKey = `kitchen-surface:v5:${kind}:${width}:${height}:${lightHeight ?? 'unlit'}`;
 
   return {
     onBeforeCompile(shader) {
@@ -117,13 +117,21 @@ export function kitchenSurfaceShader(
           vec2 kitchenTileEdge = min(kitchenTileLocal, kitchenTileSize - kitchenTileLocal);
           float kitchenTileAa = max(max(fwidth(vKitchenAlong), fwidth(vKitchenAcross)), 0.0001);
           float kitchenTileMask = smoothstep(-kitchenTileAa, kitchenTileAa, min(kitchenTileEdge.x, kitchenTileEdge.y));
-          float kitchenTileVariation = 0.94 + kitchenHash21(kitchenTileCell) * 0.10;
+          float kitchenTileVariation = 0.83 + kitchenHash21(kitchenTileCell) * 0.26 + 0.095*kitchenNoise(vKitchenWorld.xy*48.0);
           diffuseColor.rgb = mix(kitchenGroutColor, diffuseColor.rgb * kitchenTileVariation, kitchenTileMask);`,
         );
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
-          roughnessFactor = mix(0.8, 0.22, kitchenTileMask);`,
+          roughnessFactor = mix(0.8, 0.17+0.12*kitchenNoise(vKitchenWorld.xy*42.0), kitchenTileMask);`,
+        );
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+          vec2 rippleUV=vec2(vKitchenAlong,vKitchenAcross);
+          vec2 ripple=vec2(kitchenNoise(rippleUV*36.),kitchenNoise(rippleUV*58.+22.))-.5;
+          vec2 bevel=(smoothstep(vec2(.0),vec2(.007),kitchenTileLocal)-smoothstep(vec2(.0),vec2(.007),kitchenTileSize-kitchenTileLocal));
+          normal=normalize(normal+vec3(ripple*.17+bevel*.24,0.)*kitchenTileMask);`,
         );
         shader.uniforms.kitchenTileSize = { value: new THREE.Vector2(width, height) };
         shader.uniforms.kitchenGroutColor = { value: grout };

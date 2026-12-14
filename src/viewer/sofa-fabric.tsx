@@ -2,7 +2,7 @@ import React from 'react';
 import { extend } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { finishes, type Upholstery } from './sofa.ts';
+import { finishes, type Upholstery } from '../model/sofa.ts';
 
 // Unit geometry for PartMesh. Compress the sampling grid towards the seams,
 // shape it in metres, then normalise to the logical box for picking and fit.
@@ -53,9 +53,12 @@ export class SoftGeometry extends THREE.BufferGeometry {
         const crown = (1 - x * x) * (1 - z * z);
         p.y +=
           Math.max(0, y) *
-          ((seat ? 0.026 : 0.014) * crown +
+          ((seat ? 0.031 : 0.017) * crown +
             0.003 * Math.cos(8 * x + part.pos[0] * 8) * (1 - z * z));
-        p.z += 0.009 * z * (1 - y * y) * (1 - x * x);
+        // Shallow folds along the edges of the seat and the upholstered back.
+        const fold = Math.sin(x * 16 + z * 2 + part.pos[0] * 12) * 0.0028;
+        p.y += fold * Math.max(0, y) * z * z;
+        p.z += (0.012 + fold) * z * (1 - y * y) * (1 - x * x);
         p.x += 0.006 * x * (1 - z * z) * (1 - y * y);
       }
       attr.setXYZ(i, p.x, p.y, p.z);
@@ -81,6 +84,7 @@ const vertex = 'varying vec3 vSofa;\n';
 const fabric = `
   vec3 q = vSofa;
   vec2 uv = vec2(q.x + q.z*.65,q.y-q.z);
+  uv.x += .002*sin(23.*q.y+q.x*34.);
   vec2 f = uv*vec2(136.,88.);
   vec2 weave = sin(f*6.28318) * (1.-smoothstep(vec2(.12),vec2(.55),fwidth(f)));
   float noise = fract(sin(dot(floor(uv*205.),vec2(12.9898,78.233))) * 43758.5453)-.5;

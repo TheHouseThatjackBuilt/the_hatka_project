@@ -41,7 +41,8 @@ test('viewer keeps the plan footprint and original apartment, with the same enve
   assert.equal(target.footprint.length, 1);
   const legacy = { ...original, measurements: undefined };
   assert.equal(withSofa(legacy), legacy);
-  assert.equal(original.parts.length, 737);
+  assert.equal(original.parts.filter((p) => p.measurementId === 'sofa').length, 13);
+  assert.equal(fabric.parts.length, original.parts.length);
   assert.deepEqual(original, buildApartment());
   assert.deepEqual(
     fabric.parts.filter((p) => p.measurementId !== 'sofa'),
@@ -156,6 +157,45 @@ test('chair distance to the table follows the world placement and returns to the
     return gap.status === 'separated' ? Math.round(gap.distance * 1000) : gap.status;
   });
   assert.deepEqual(distances, ['overlapping', 318, 313, 'overlapping']);
+});
+
+test('room lighting changes the displayed scene and restores the apartment without a second sofa', async (t) => {
+  const meshes: ApartmentMesh[] = [];
+  const view = (interior?: ViewerOptions['interior'], lighting?: ViewerOptions['lighting']) =>
+    React.createElement(ApartmentScene, {
+      model: fabric,
+      meshes,
+      options: { ...DEFAULT_VIEWER_OPTIONS, mode: interior ? 'full' : 'cut', interior, lighting },
+    });
+  const renderer = await ReactThreeTestRenderer.create(view());
+  t.after(() => renderer.unmount());
+  const projection = () => meshes.find((mesh) => mesh.userData.mat === 'projection')!;
+  const source = (name: string) => renderer.scene.findAllByProps({ name }).length;
+  const getWindow = () =>
+    meshes.find((m) => m.name === 'North window 1 glazing')!.material.customProgramCacheKey();
+  const ceiling = () => renderer.scene.findByProps({ name: 'ceiling' }).instance.visible;
+  const ordinary = getWindow();
+  assert.equal(ceiling(), false);
+  assert.equal(projection().visible, false);
+  await renderer.update(view('front', 'day'));
+  const day = getWindow();
+  assert.notEqual(day, ordinary);
+  assert.equal(ceiling(), true);
+  assert.equal(source('cook-track'), 0);
+  await renderer.update(view('dining', 'evening'));
+  assert.notEqual(getWindow(), day);
+  assert.equal(source('cook-track'), 1);
+  assert.equal(source('dining-pendants'), 1);
+  await renderer.update(view('screen', 'cinema'));
+  assert.equal(source('cook-track'), 0);
+  assert.equal(source('projection-glow'), 1);
+  assert.equal(projection().visible, true);
+  await renderer.update(view());
+  assert.equal(getWindow(), ordinary);
+  assert.equal(ceiling(), false);
+  assert.equal(source('projection-glow'), 0);
+  assert.equal(projection().visible, false);
+  assert.equal(meshes.filter((m) => m.userData.measurementId === 'sofa').length, 13);
 });
 
 test('instanced furniture retains individual surface IDs, visibility and shadow invalidation', async (t) => {

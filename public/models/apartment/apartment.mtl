@@ -137,3 +137,113 @@ newmtl kitchen_light
 Kd 1.0000 0.8627 0.6039
 d 1.000
 Ns 30
+
+newmtl studyGraphite
+Kd 0.3490 0.3255 0.3294
+d 1.000
+Ns 30
+
+newmtl studyPillow
+Kd 0.2157 0.2000 0.1961
+d 1.000
+Ns 30
+
+newmtl studyOlive
+Kd 0.6000 0.5961 0.3098
+d 1.000
+Ns 30
+
+newmtl studyStripe
+Kd 0.7490 0.5882 0.4510
+d 1.000
+Ns 30
+
+newmtl wine
+Kd 0.4392 0.1412 0.1686
+d 1.000
+Ns 30
+
+newmtl porcelain
+Kd 0.9294 0.8941 0.8314
+d 1.000
+Ns 30
+
+newmtl olive
+Kd 0.4510 0.4549 0.2627
+d 1.000
+Ns 30
+
+newmtl walnut
+Kd 0.4039 0.2706 0.2000
+d 1.000
+Ns 30
+
+newmtl brass
+Kd 0.6902 0.5412 0.3333
+d 1.000
+Ns 30
+
+newmtl chrome
+Kd 0.7255 0.7255 0.7137
+d 1.000
+Ns 30
+
+newmtl warm_bulb
+Kd 1.0000 0.9451 0.7961
+d 1.000
+Ns 30
+
+newmtl light_oak
+Kd 0.7569 0.6118 0.4510
+d 1.000
+Ns 30
+
+newmtl leaf
+Kd 0.4078 0.5020 0.2588
+d 1.000
+Ns 30
+
+newmtl leaf_dark
+Kd 0.1608 0.2784 0.1765
+d 1.000
+Ns 30
+
+newmtl lemon
+Kd 0.9490 0.7725 0.1961
+d 1.000
+Ns 30
+
+newmtl projection
+Kd 0.9333 0.9176 0.8863
+d 1.000
+Ns 30
+
+newmtl butter
+Kd 0.7882 0.7216 0.4235
+d 1.000
+Ns 30
+
+newmtl blind
+Kd 0.4549 0.4745 0.2980
+d 1.000
+Ns 30
+
+newmtl blind_fold
+Kd 0.2941 0.3216 0.1686
+d 1.000
+Ns 30
+
+newmtl trim_oak
+Kd 0.6275 0.4745 0.3294
+d 1.000
+Ns 30
+
+newmtl spot
+Kd 1.0000 0.9529 0.8314
+d 1.000
+Ns 30
+
+newmtl sconce
+Kd 1.0000 0.9490 0.7686
+d 1.000
+Ns 30

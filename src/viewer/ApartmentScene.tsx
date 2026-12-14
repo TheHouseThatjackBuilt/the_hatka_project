@@ -10,6 +10,10 @@ import { withKitchenHeight } from '../model/kitchen-height.ts';
 import { kitchenSurfaceShader } from './kitchen-surface.ts';
 import { batchPrimitives } from './instances.ts';
 import { detailVisible, upholstered } from './sofa.ts';
+import { interiorGeometry } from './room-geometry.tsx';
+import { Foliage } from './foliage.tsx';
+import { RoomLight, fixtureBrightness } from './room-light.tsx';
+import { dayWindow, nightWindow, projector, roomSurface } from './room-surfaces.ts';
 import { Cloth } from './sofa-fabric.tsx';
 import {
   coveredFloorSurfaces,
@@ -71,27 +75,51 @@ function PartMesh({
       cutHeight >= Math.round((part.pos[1] + part.size[1] / 2) * 100000) / 100000 - 0.014)
       ? Math.round((part.pos[1] + part.size[1] / 2) * 100000) / 100000
       : undefined;
+  const windowView = !!options.interior && /^North window [12] glazing$/.test(part.name);
   const surface = useMemo(() => {
+    if (windowView)
+      return options.lighting === 'cinema' || options.lighting === 'evening'
+        ? nightWindow
+        : dayWindow;
+    if (part.mat === 'projection') return projector;
     if (part.mat === 'kitchen_wood') return kitchenSurfaceShader('wood');
     if (part.mat === 'green_tile') return kitchenSurfaceShader('tile', part.tileSize, ledHeight);
-    return undefined;
-  }, [part.mat, part.tileSize?.[0], part.tileSize?.[1], ledHeight]);
+    return roomSurface(part);
+  }, [
+    part.name,
+    part.mat,
+    part.group,
+    part.tileSize?.[0],
+    part.tileSize?.[1],
+    ledHeight,
+    windowView,
+    options.lighting,
+  ]);
   // Avoid clipping coplanar top faces: GPU precision otherwise produces stripes at 2.70 m.
   const clipped =
     isClipped(part, options.mode) && part.pos[1] + part.size[1] / 2 > cutHeight + 1e-7;
   const hiddenWallFurniture =
-    clipped && part.group === 'furniture' && part.pos[1] - part.size[1] / 2 >= cutHeight;
-  const detail =
-    showSofa && upholstered(part) ? (
-      <Cloth
-        part={part}
-        environment={PERFORMANCE_PROFILES[options.performanceProfile].environmentIntensity}
-        overview={!options.interior}
-      />
-    ) : null;
+    clipped && part.group === 'furniture' && part.pos[1] - part.size[1] / 2 >= cutHeight - 1e-7;
+  const foliage =
+    part.mat === 'leaf' || part.mat === 'leaf_dark' || part.name === 'Dining vase spray';
+  const bulb = fixtureBrightness(part.mat, options.lighting);
+  const detail = foliage ? (
+    <Foliage
+      part={part}
+      overview={!options.interior}
+      environment={PERFORMANCE_PROFILES[options.performanceProfile].environmentIntensity}
+      clipping={clipped ? resources.clippingPlane : undefined}
+    />
+  ) : showSofa && upholstered(part) ? (
+    <Cloth
+      part={part}
+      environment={PERFORMANCE_PROFILES[options.performanceProfile].environmentIntensity}
+      overview={!options.interior}
+    />
+  ) : null;
   return (
     <mesh
-      key={detail ? 'detail' : 'primitive'}
+      key={detail ? 'detail' : windowView ? (options.lighting ?? 'day') : 'primitive'}
       ref={register}
       userData={part}
       name={part.name}
@@ -100,13 +128,23 @@ function PartMesh({
       scale={part.size}
       castShadow={
         part.group !== 'floor' &&
+        part.mat !== 'projection' &&
         part.group !== 'ceiling' &&
         !['glass', 'showerglass', 'door_glass'].includes(part.mat)
       }
       receiveShadow
-      visible={!hiddenWallFurniture && !hideFloorJoint}
+      visible={
+        !hiddenWallFurniture &&
+        !hideFloorJoint &&
+        (part.mat !== 'projection' ||
+          options.lighting === 'cinema' ||
+          options.interior === 'screen' ||
+          options.interior === 'passage' ||
+          options.interior === 'console')
+      }
       geometry={resources.geometries[part.shape]}
     >
+      {options.interior && !clipped && interiorGeometry(part)}
       {detail ??
         (floor ? (
           <primitive object={floor.material} attach="material" dispose={null} />
@@ -120,8 +158,8 @@ function PartMesh({
             map={material.map}
             bumpMap={material.bumpMap}
             bumpScale={material.bumpScale}
-            emissive={material.emissive}
-            emissiveIntensity={material.emissiveIntensity}
+            emissive={bulb ? '#ffcd84' : material.emissive}
+            emissiveIntensity={bulb || material.emissiveIntensity}
             onBeforeCompile={surface?.onBeforeCompile ?? material.onBeforeCompile}
             customProgramCacheKey={
               surface?.customProgramCacheKey ?? material.customProgramCacheKey.bind(material)
@@ -151,7 +189,7 @@ export function ApartmentScene({
     () => snapshot ?? withKitchenHeight(model, options.kitchenHeight),
     [snapshot, model, options.kitchenHeight],
   );
-  const surfaces = coveredFloorSurfaces(model);
+  const surfaces = useMemo(() => coveredFloorSurfaces(model), [model]);
   const floorEnabled = !!options.flooring && surfaces.size > 0;
   const [floor, setFloor] = useState<{
     model: ApartmentModel;
@@ -202,7 +240,17 @@ export function ApartmentScene({
   useLayoutEffect(() => {
     if (!instances.current) return;
     return batchPrimitives(instances.current, meshes, caps);
-  }, [allocated, meshes, caps, presentation, cutHeight, options.mode, options.furnitureVisible]);
+  }, [
+    allocated,
+    meshes,
+    caps,
+    presentation,
+    cutHeight,
+    options.mode,
+    options.furnitureVisible,
+    !!options.interior,
+    options.lighting,
+  ]);
   useLayoutEffect(() => {
     const light = sunlightRef.current;
     if (!light || !targetRef.current) return;
@@ -216,7 +264,8 @@ export function ApartmentScene({
     options.performanceProfile,
     options.mode,
     options.furnitureVisible,
-    options.interior,
+    !!options.interior,
+    options.lighting,
     cutHeight,
   ]);
   if (floorError) throw new Error('Не удалось загрузить текстуру пола', { cause: floorError });
@@ -224,6 +273,8 @@ export function ApartmentScene({
   const { resources } = allocated;
   const { shadowMapSize } = PERFORMANCE_PROFILES[options.performanceProfile];
   const showSofa = detailVisible(presentation, options);
+  const evening = options.lighting === 'evening',
+    cinema = options.lighting === 'cinema';
   const groups = new Map<string, number[]>();
   presentation.parts.forEach((part, index) => {
     const indices = groups.get(part.group) ?? [];
@@ -232,22 +283,16 @@ export function ApartmentScene({
   });
   return (
     <>
-      <hemisphereLight args={[0xdce8f5, 0xbca88b, 1.25]} />
-      {options.interior && (
-        <pointLight
-          position={[1.45, 1.92, 0.52]}
-          color="#ffefdb"
-          intensity={2.2}
-          distance={4.5}
-          decay={2}
-        />
-      )}
+      <hemisphereLight
+        args={[cinema ? 0xb3c3ef : 0xdce8f5, 0xbca88b, cinema ? 0.34 : evening ? 0.7 : 1.25]}
+      />
+      <RoomLight options={options} />
       <directionalLight
         key={options.performanceProfile}
         name="sunlight"
         ref={sunlightRef}
         position={[-4, 14, -5]}
-        intensity={2.8}
+        intensity={cinema ? 0.18 : evening ? 0.42 : options.interior ? 1.86 : 2.8}
         castShadow={shadowMapSize > 0}
         shadow-mapSize={[shadowMapSize || 1, shadowMapSize || 1]}
         shadow-camera-left={-11}
@@ -278,7 +323,7 @@ export function ApartmentScene({
                   strip.pos[2] - 0.08,
                 ]}
                 color="#ffd89a"
-                intensity={0.035}
+                intensity={cinema ? 0.023 : evening ? 0.09 : 0.05}
                 distance={1.1}
                 decay={2}
               />
@@ -324,6 +369,7 @@ export function ApartmentScene({
           const top = part.pos[1] + part.size[1] / 2;
           if (
             part.shape !== 'box' ||
+            part.mat === 'projection' ||
             !['walls', 'furniture'].includes(part.group) ||
             bottom >= cutHeight - 1e-7 ||
             top <= cutHeight + 1e-7
