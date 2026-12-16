@@ -12,6 +12,7 @@ import { PET_BOWL_XS } from './rooms/living-room.ts';
 
 const PLAN_SOURCE = 'габарит геометрии по проектному плану; декоративные детали схематичны';
 const RENDER = 'приближение по рендерам кухни-гостиной, 13.12.2026';
+const BATH_RENDER = 'визуальное приближение по рендерам санузлов 28–49, 14.12.2026';
 const SCHEMATIC = 'схематичная геометрия модели';
 /** Explicit generation-time selectors. Runtime selection only uses serialized IDs. */
 export function buildMeasurements(parts: ModelPart[]): ModelMeasurements {
@@ -34,7 +35,7 @@ export function buildMeasurements(parts: ModelPart[]): ModelMeasurements {
         kind: 'object',
         rotation,
         planSource: source,
-        heightSource: source === RENDER ? RENDER : SCHEMATIC,
+        heightSource: source === RENDER || source === BATH_RENDER ? source : SCHEMATIC,
         ...(diameter === undefined ? {} : { diameter }),
       }),
     );
@@ -101,14 +102,60 @@ export function buildMeasurements(parts: ModelPart[]): ModelMeasurements {
     [
       'main-vanity',
       'Тумба большого санузла со столешницей',
-      ['Bathroom 1 west double vanity', 'Bathroom 1 stone top'],
+      ['Bathroom 1 west vanity', 'Bathroom 1 stone top'],
       Math.PI / 2,
     ],
     ['main-toilet', 'Унитаз большого санузла', ['Bathroom 1 WC '], 0, SCHEMATIC],
     ['main-installation', 'Инсталляция большого санузла', ['Bathroom 1 installation shelf']],
     ['bath-curtain-rod', 'Карниз шторы ванной', ['Bathroom 1 bath curtain rod'], 0, SCHEMATIC],
     ['ensuite-toilet', 'Унитаз малого санузла', ['Ensuite WC '], 0, SCHEMATIC],
-    ['ensuite-bath', 'Ванна малого санузла', ['Ensuite bathtub '], Math.PI / 2],
+    ['main-cosmetics', 'Флаконы на тумбе', ['Bath cosmetics '], 0, BATH_RENDER],
+    [
+      'main-accessories',
+      'Гигиенический душ и ёршик ванной',
+      ['Bathroom 1 accessories '],
+      0,
+      BATH_RENDER,
+    ],
+    [
+      'ensuite-accessories',
+      'Гигиенический душ и ёршик душевой',
+      ['Ensuite accessories '],
+      0,
+      BATH_RENDER,
+    ],
+    ['main-basin', 'Накладная раковина и смеситель', ['Bath basin '], 0, BATH_RENDER],
+    ['main-mirror', 'Зеркало', ['Bath mirror '], 0, BATH_RENDER],
+    ['main-sconces', 'Светильники у зеркала', ['Bath sconces '], 0, BATH_RENDER],
+    ['main-storage', 'Шкаф и открытые полки', ['Bath storage '], 0, BATH_RENDER],
+    ['main-towel', 'Полотенцесушитель ванной', ['Bath towel '], 0, BATH_RENDER],
+    ['main-taps', 'Смеситель и лейка ванны', ['Bath taps '], 0, BATH_RENDER],
+    ['main-ledge', 'Полки над ванной', ['Bath ledge '], 0, BATH_RENDER],
+    ['main-curtain', 'Штора ванной', ['Bath curtain '], 0, BATH_RENDER],
+    ['main-light', 'Свет на потолке ванной', ['Bath ceiling '], 0, BATH_RENDER],
+    ['main-north', 'Облицовка над ванной', ['Bath north '], 0, BATH_RENDER],
+    ['main-west', 'Облицовка у тумбы', ['Bath west '], 0, BATH_RENDER],
+    ['main-east', 'Облицовка у двери', ['Bath east '], 0, BATH_RENDER],
+    [
+      'ensuite-shower',
+      'Душевая зона с поддоном',
+      ['Ensuite shower '],
+      0,
+      'зона 820 × 1499 мм на общем плане квартиры, душевая по рендерам 28–37',
+    ],
+    ['ensuite-screen', 'Стеклянное ограждение', ['Ensuite screen '], 0, BATH_RENDER],
+    ['ensuite-blocks', 'Зелёные стеклоблоки', ['Ensuite blocks '], 0, BATH_RENDER],
+    ['ensuite-fittings', 'Верхний и ручной душ', ['Ensuite fittings '], 0, BATH_RENDER],
+    ['ensuite-controls', 'Управление душем', ['Ensuite controls '], 0, BATH_RENDER],
+    ['ensuite-niches', 'Ниши душевой', ['Ensuite niches '], 0, BATH_RENDER],
+    ['ensuite-cupboard', 'Шкаф над инсталляцией', ['Ensuite cupboard '], 0, BATH_RENDER],
+    ['ensuite-towel', 'Полотенцесушитель душевой', ['Ensuite towel '], 0, BATH_RENDER],
+    ['ensuite-light', 'Свет на потолке душевой', ['Ensuite ceiling '], 0, BATH_RENDER],
+    ['ensuite-west', 'Белая плитка у входа', ['Ensuite west '], 0, BATH_RENDER],
+    ['ensuite-east', 'Оливковая плитка у стеклоблоков', ['Ensuite east '], 0, BATH_RENDER],
+    ['ensuite-south', 'Облицовка у душа', ['Ensuite south '], 0, BATH_RENDER],
+    ['ensuite-north', 'Облицовка у входа', ['Ensuite north '], 0, BATH_RENDER],
+    ['ensuite-floor', 'Плитка перед душевой', ['Ensuite dry '], 0, BATH_RENDER],
     ['ensuite-installation', 'Инсталляция малого санузла', ['Ensuite installation shelf']],
     ['cloak-north', 'Северный шкаф гардеробной', ['Cloakroom north storage']],
     [
@@ -195,14 +242,6 @@ export function buildMeasurements(parts: ModelPart[]): ModelMeasurements {
       target.heightSource =
         'указания пользователя 2026-09-30: столешница 950 мм, верх гарнитура 2600 мм, низ навесных 1550 мм; детализация по рендерам приближённая';
   }
-  for (const side of ['north', 'south'])
-    add(
-      `main-basin-${side}`,
-      `Раковина · ${side === 'north' ? 'у ванны' : 'у инсталляции'}`,
-      [`Bathroom 1 basin ${side} `],
-      -Math.PI / 2,
-      SCHEMATIC,
-    );
   for (const side of ['west', 'east'])
     add(`bedside-${side}`, `Прикроватная тумба · ${side === 'west' ? 'левая' : 'правая'}`, [
       `Bedside table ${side} `,
@@ -275,6 +314,18 @@ export function buildMeasurements(parts: ModelPart[]): ModelMeasurements {
       }),
     );
   }
+  targets.push(
+    makeMeasurementTarget(
+      parts.filter((p) => p.group === 'doors' && p.name.startsWith('Ensuite door ')),
+      {
+        id: 'door-ensuite',
+        label: 'Дверь душевой',
+        kind: 'object',
+        planSource: 'проём по плану, закрытое полотно по рендерам 30–31',
+        heightSource: SCHEMATIC,
+      },
+    ),
+  );
   for (const part of parts.filter(
     (p) => p.group === 'doors' && !p.measurementId && !p.name.endsWith(' hinge'),
   )) {

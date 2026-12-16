@@ -1,12 +1,14 @@
-import { LIGHTING_OPTIONS, SHOTS, type InteriorView, type Lighting } from '../viewer/interior.ts';
+import {
+  LIGHTING_OPTIONS,
+  interiorRoom,
+  stepView,
+  type InteriorView,
+  type Lighting,
+} from '../viewer/interior.ts';
 import { SegmentedControl } from './ui/SegmentedControl.tsx';
 import { IconButton } from './ui/IconButton.tsx';
 import { Select } from './ui/Select.tsx';
 import './room-views.css';
-const choices = SHOTS.map(({ id, title }, i) => ({
-  value: id,
-  label: String(i + 1).padStart(2, '0') + '  ·  ' + title,
-}));
 export function RoomViews({
   view,
   onView,
@@ -18,10 +20,14 @@ export function RoomViews({
   lighting: Lighting;
   onLighting: (value: Lighting) => void;
 }) {
-  const index = SHOTS.findIndex((shot) => shot.id === view);
-  const step = (delta: number) => onView(SHOTS[(index + delta + SHOTS.length) % SHOTS.length]!.id);
+  const room = interiorRoom(view);
+  const choices = room.shots.map(({ id, title }, i) => ({
+    value: id,
+    label: String(i + 1).padStart(2, '0') + '  ·  ' + title,
+  }));
+  const step = (delta: number) => onView(stepView(view, delta));
   return (
-    <nav className="room-views" aria-label="Кухня-гостиная">
+    <nav className="room-views" aria-label={room.label}>
       <div className="room-shots">
         <IconButton aria-label="Предыдущий ракурс" id="previous-view" onClick={() => step(-1)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -43,7 +49,7 @@ export function RoomViews({
       <SegmentedControl
         size="sm"
         label="Освещение"
-        options={LIGHTING_OPTIONS}
+        options={room.value === 'front' ? LIGHTING_OPTIONS : LIGHTING_OPTIONS.slice(0, 2)}
         value={lighting}
         onValueChange={(v) => onLighting(v as Lighting)}
       />

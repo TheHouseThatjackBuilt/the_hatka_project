@@ -123,6 +123,7 @@ export function createCameraController(
     if (!hasSize()) {
       return {
         camDir,
+        elevation,
         aim: [5.12 + panOffset.x, 3.92 + panOffset.z],
         zoom,
       };
@@ -135,11 +136,12 @@ export function createCameraController(
     const rayOrigin = new Vector3(ndcX, ndcY, -1).unproject(camera);
     const rayDir = new Vector3(0, 0, -1).transformDirection(camera.matrixWorld);
     if (Math.abs(rayDir.y) < 1e-5) {
-      return { camDir, aim: [target.x, target.z], zoom };
+      return { camDir, elevation, aim: [target.x, target.z], zoom };
     }
     const t = (0.35 - rayOrigin.y) / rayDir.y;
     return {
       camDir,
+      elevation,
       aim: [rayOrigin.x + t * rayDir.x, rayOrigin.z + t * rayDir.z],
       zoom,
     };

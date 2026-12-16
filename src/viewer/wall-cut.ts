@@ -3,8 +3,6 @@ import type { ApartmentModel, ModelPart } from '../model/types.ts';
 export type CutRoomId =
   'living' | 'study' | 'bedroom' | 'bath' | 'cloak' | 'entry' | 'hall' | 'ensuite';
 
-export type CutSide = CutRoomId | 'outside';
-
 type RectXZ = readonly [minX: number, minZ: number, maxX: number, maxZ: number];
 
 export const CUT_ROOM_LABELS: Record<CutRoomId, string> = {
@@ -39,21 +37,16 @@ const ROOM_RECTS: Record<CutRoomId, readonly RectXZ[]> = {
 const ROOM_IDS = Object.keys(ROOM_RECTS) as CutRoomId[];
 const OVERVIEW_ZOOM_THRESHOLD = 1.35;
 const SPATIAL_HYSTERESIS = 0.12;
-const ANGULAR_INITIAL = 0.08;
-const ANGULAR_DROP = 0.03;
-const ANGULAR_RISE = 0.13;
-
 export interface WallCutRule {
-  normalAxis: 'x' | 'z';
-  negSides: ReadonlySet<CutSide>;
-  posSides: ReadonlySet<CutSide>;
-  center: readonly [number, number];
-  requireFocus?: CutRoomId;
+  axis: 0 | 1;
+  bounds: RectXZ;
+  exterior: number;
+  top: number;
 }
-
 export interface WallCutIndex {
   rules: readonly WallCutRule[];
   partRuleIndex: Int16Array;
+  ruleByObjectId: ReadonlyMap<string, number>;
   preferredNormalByObjectId: ReadonlyMap<string, readonly [number, number]>;
   targetOriginById: ReadonlyMap<string, readonly [number, number]>;
 }
@@ -64,6 +57,7 @@ export interface AutoCutPose {
   /** Ground-plane aim point in world XZ. */
   aim: readonly [number, number];
   zoom: number;
+  elevation?: number;
   selectedObjectId?: string | null;
 }
 
@@ -71,6 +65,7 @@ export interface AutoCutState {
   key: string;
   focusRoom: CutRoomId;
   ruleCut: readonly boolean[];
+  partRuleIndex: Int16Array;
   isPartCut(index: number): boolean;
 }
 
@@ -130,13 +125,6 @@ function nearestRoom(x: number, z: number): CutRoomId {
   return bestRoom;
 }
 
-function probeSide(x: number, z: number): CutSide | null {
-  const room = roomAtPoint(x, z);
-  if (room) return room;
-  if (isOutsideEnvelope(x, z)) return 'outside';
-  return null;
-}
-
 function partBoundsXZ(part: ModelPart): RectXZ {
   const cos = Math.abs(Math.cos(part.rot));
   const sin = Math.abs(Math.sin(part.rot));
@@ -151,391 +139,239 @@ function distanceBetweenRects(a: RectXZ, b: RectXZ): number {
   return Math.hypot(dx, dz);
 }
 
-function classifyWallPart(part: ModelPart): WallCutRule {
-  const normalAxis: 'x' | 'z' = part.size[2] > part.size[0] ? 'x' : 'z';
-  const [minX, minZ, maxX, maxZ] = partBoundsXZ(part);
-  const negSides = new Set<CutSide>();
-  const posSides = new Set<CutSide>();
-  const offsets = [0.06, 0.2, 0.42];
-  const samples = [0.1, 0.3, 0.5, 0.7, 0.9];
-  for (const t of samples) {
-    const sx = normalAxis === 'x' ? undefined : minX + (maxX - minX) * t;
-    const sz = normalAxis === 'z' ? undefined : minZ + (maxZ - minZ) * t;
-    for (const dir of [-1, 1] as const) {
-      const target = dir < 0 ? negSides : posSides;
-      for (const offset of offsets) {
-        const px = normalAxis === 'x' ? (dir < 0 ? minX - offset : maxX + offset) : sx!;
-        const pz = normalAxis === 'z' ? (dir < 0 ? minZ - offset : maxZ + offset) : sz!;
-        const hit = probeSide(px, pz);
-        if (hit) {
-          target.add(hit);
-          break;
-        }
-      }
-    }
-  }
-  return {
-    normalAxis,
-    negSides,
-    posSides,
-    center: [part.pos[0], part.pos[2]],
-  };
+// A run includes the jambs, sill and lintel of the same wall. Work in plan
+// coordinates once when loading the apartment, never raycast the full scene per frame.
+function span(bounds: RectXZ, axis: 0 | 1) {
+  return bounds[axis + 2]! - bounds[axis];
+}
+function centre(bounds: RectXZ, axis: 0 | 1) {
+  return (bounds[axis] + bounds[axis + 2]!) / 2;
+}
+function union(a: RectXZ, b: RectXZ): RectXZ {
+  return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 }
 
-interface AttachedSpec {
-  normalAxis: 'x' | 'z';
-  negSides: readonly CutSide[];
-  posSides: readonly CutSide[];
-  preferredNormal: readonly [number, number];
-  requireFocus?: CutRoomId;
-  center?: readonly [number, number];
+function outsideSign(bounds: RectXZ, axis: 0 | 1) {
+  const x = centre(bounds, 0),
+    z = centre(bounds, 1);
+  const before =
+    axis === 0 ? isOutsideEnvelope(bounds[0] - 0.02, z) : isOutsideEnvelope(x, bounds[1] - 0.02);
+  const after =
+    axis === 0 ? isOutsideEnvelope(bounds[2] + 0.02, z) : isOutsideEnvelope(x, bounds[3] + 0.02);
+  return before === after ? 0 : before ? -1 : 1;
 }
 
-const DOOR_SPECS: Record<string, Omit<AttachedSpec, 'preferredNormal'>> = {
-  'door-main-bathroom': { normalAxis: 'x', negSides: ['bath'], posSides: ['entry'] },
-  'door-cloakroom': { normalAxis: 'x', negSides: ['cloak'], posSides: ['entry'] },
-  'door-master-cloakroom': { normalAxis: 'x', negSides: ['entry'], posSides: ['hall'] },
-  'door-study': { normalAxis: 'x', negSides: ['living'], posSides: ['study'] },
-  'door-living-frame': { normalAxis: 'z', negSides: ['living'], posSides: ['entry'] },
-  'door-living-left': { normalAxis: 'z', negSides: ['living'], posSides: ['entry'] },
-  'door-living-right': { normalAxis: 'z', negSides: ['living'], posSides: ['entry'] },
-  'door-entry-door-open': { normalAxis: 'z', negSides: ['entry'], posSides: ['outside'] },
-  'door-balcony-door-open': { normalAxis: 'x', negSides: ['bedroom'], posSides: ['outside'] },
-  'door-bedroom-sliding-leaf-open': { normalAxis: 'x', negSides: ['hall'], posSides: ['bedroom'] },
-  'door-ensuite-door-open': { normalAxis: 'z', negSides: ['hall'], posSides: ['ensuite'] },
-};
+// Share the host wall's exact cut decision, including its focus and angular hysteresis.
+// The returns and lintels around an opening have the same facing as the adjoining wall.
+const WET_WALL_ATTACHMENTS = [
+  ['wall-west-exterior-1', [1, 0], ['main-west', 'main-mirror', 'main-sconces', 'main-ledge']],
+  ['wall-bathroom-1-north-wall-1', [0, 1], ['main-north', 'main-taps']],
+  ['wall-bathroom-1-east-wall-upper-1', [-1, 0], ['main-east']],
+  ['wall-bathroom-1-south-wall-1', [0, -1], ['main-storage', 'main-towel']],
+  [
+    'wall-south-utility-exterior-1',
+    [0, -1],
+    ['ensuite-south', 'ensuite-niches', 'ensuite-fittings', 'ensuite-cupboard'],
+  ],
+  [
+    'wall-bedroom-ensuite-partition-1',
+    [-1, 0],
+    ['ensuite-east', 'ensuite-blocks', 'ensuite-controls'],
+  ],
+  ['wall-ensuite-west-wall-1', [1, 0], ['ensuite-west', 'ensuite-towel']],
+  ['wall-ensuite-north-wall-right-1', [0, 1], ['ensuite-north']],
+] as const;
 
-const FURNITURE_SPECS: Record<string, AttachedSpec> = {
-  // North exterior
-  'lounge-reveal': {
-    normalAxis: 'z',
-    negSides: ['outside'],
-    posSides: ['living'],
-    preferredNormal: [0, 1],
-  },
-  'lounge-shade': {
-    normalAxis: 'z',
-    negSides: ['outside'],
-    posSides: ['living'],
-    preferredNormal: [0, 1],
-  },
-  'window-garden': {
-    normalAxis: 'z',
-    negSides: ['outside'],
-    posSides: ['living'],
-    preferredNormal: [0, 1],
-  },
-  'dining-reveal': {
-    normalAxis: 'z',
-    negSides: ['outside'],
-    posSides: ['living'],
-    preferredNormal: [0, 1],
-  },
-  'dining-shade': {
-    normalAxis: 'z',
-    negSides: ['outside'],
-    posSides: ['living'],
-    preferredNormal: [0, 1],
-  },
-  'dining-green': {
-    normalAxis: 'z',
-    negSides: ['outside'],
-    posSides: ['living'],
-    preferredNormal: [0, 1],
-  },
-  'dining-shelf': {
-    normalAxis: 'z',
-    negSides: ['outside'],
-    posSides: ['living'],
-    preferredNormal: [0, 1],
-  },
-  // West exterior
-  'living-garden': {
-    normalAxis: 'x',
-    negSides: ['outside'],
-    posSides: ['living'],
-    preferredNormal: [1, 0],
-  },
-  ac: {
-    normalAxis: 'x',
-    negSides: ['outside'],
-    posSides: ['living'],
-    preferredNormal: [1, 0],
-  },
-  // Bedroom east exterior
-  'bedroom-curtains': {
-    normalAxis: 'x',
-    negSides: ['bedroom'],
-    posSides: ['outside'],
-    preferredNormal: [-1, 0],
-  },
-  // Living north pier sconces
-  sconce: {
-    normalAxis: 'x',
-    negSides: ['living'],
-    posSides: ['living'],
-    center: [3.26, 0.54],
-    preferredNormal: [-1, 0],
-  },
-  // Bathroom 1 north wall (projector screen faces north; curtain rod faces south into bath)
-  'projector-screen': {
-    normalAxis: 'z',
-    negSides: ['living'],
-    posSides: ['bath'],
-    preferredNormal: [0, -1],
-  },
-  'bath-curtain-rod': {
-    normalAxis: 'z',
-    negSides: ['living'],
-    posSides: ['bath'],
-    requireFocus: 'bath',
-    preferredNormal: [0, 1],
-  },
-  // Kitchen transverse wall
-  'kitchen-upper-1': {
-    normalAxis: 'z',
-    negSides: ['living'],
-    posSides: ['hall'],
-    preferredNormal: [0, -1],
-  },
-  'kitchen-upper-2': {
-    normalAxis: 'z',
-    negSides: ['living'],
-    posSides: ['hall'],
-    preferredNormal: [0, -1],
-  },
-  'kitchen-upper-3': {
-    normalAxis: 'z',
-    negSides: ['living'],
-    posSides: ['hall'],
-    preferredNormal: [0, -1],
-  },
-  'kitchen-upper-4': {
-    normalAxis: 'z',
-    negSides: ['living'],
-    posSides: ['hall'],
-    preferredNormal: [0, -1],
-  },
-  'kitchen-upper-5': {
-    normalAxis: 'z',
-    negSides: ['living'],
-    posSides: ['hall'],
-    preferredNormal: [0, -1],
-  },
-  'kitchen-backsplash-main': {
-    normalAxis: 'z',
-    negSides: ['living'],
-    posSides: ['hall'],
-    preferredNormal: [0, -1],
-  },
-  'kitchen-light': {
-    normalAxis: 'z',
-    negSides: ['living'],
-    posSides: ['hall'],
-    preferredNormal: [0, -1],
-  },
-  // Hall wardrobes
-  'hall-wardrobe': {
-    normalAxis: 'z',
-    negSides: ['living'],
-    posSides: ['hall'],
-    requireFocus: 'hall',
-    preferredNormal: [0, 1],
-  },
-  'hall-shallow': {
-    normalAxis: 'x',
-    negSides: ['hall'],
-    posSides: ['hall'],
-    center: [3.72, 4.02],
-    requireFocus: 'hall',
-    preferredNormal: [-1, 0],
-  },
-  // Study partition & south overhead
-  'study-upper': {
-    normalAxis: 'z',
-    negSides: ['study'],
-    posSides: ['bedroom'],
-    requireFocus: 'study',
-    preferredNormal: [0, -1],
-  },
-  'study-plants': {
-    normalAxis: 'x',
-    negSides: ['living'],
-    posSides: ['study'],
-    requireFocus: 'study',
-    preferredNormal: [1, 0],
-  },
-  'kitchen-backsplash-return': {
-    normalAxis: 'x',
-    negSides: ['living'],
-    posSides: ['study'],
-    requireFocus: 'living',
-    preferredNormal: [-1, 0],
-  },
-  'kitchen-return': {
-    normalAxis: 'x',
-    negSides: ['living'],
-    posSides: ['study'],
-    requireFocus: 'living',
-    preferredNormal: [-1, 0],
-  },
-  fridge: {
-    normalAxis: 'x',
-    negSides: ['living'],
-    posSides: ['study'],
-    requireFocus: 'living',
-    preferredNormal: [-1, 0],
-  },
-  // Cloakroom built-ins
-  'cloak-north': {
-    normalAxis: 'z',
-    negSides: ['bath'],
-    posSides: ['cloak'],
-    requireFocus: 'cloak',
-    preferredNormal: [0, 1],
-  },
-  'cloak-clothes': {
-    normalAxis: 'z',
-    negSides: ['bath'],
-    posSides: ['cloak'],
-    requireFocus: 'cloak',
-    preferredNormal: [0, 1],
-  },
-  'cloak-west': {
-    normalAxis: 'x',
-    negSides: ['outside'],
-    posSides: ['cloak'],
-    requireFocus: 'cloak',
-    preferredNormal: [1, 0],
-  },
-  'cloak-south': {
-    normalAxis: 'z',
-    negSides: ['cloak'],
-    posSides: ['outside'],
-    requireFocus: 'cloak',
-    preferredNormal: [0, -1],
-  },
-  // Hall laundry built-in
-  'laundry-cabinet': {
-    normalAxis: 'z',
-    negSides: ['hall'],
-    posSides: ['outside'],
-    requireFocus: 'hall',
-    preferredNormal: [0, -1],
-  },
-  dryer: {
-    normalAxis: 'z',
-    negSides: ['hall'],
-    posSides: ['outside'],
-    requireFocus: 'hall',
-    preferredNormal: [0, -1],
-  },
-};
-
-function ruleSignature(rule: WallCutRule): string {
-  const neg = [...rule.negSides].sort().join(',');
-  const pos = [...rule.posSides].sort().join(',');
-  const pier = [...rule.negSides].some((s) => s !== 'outside' && rule.posSides.has(s))
-    ? `${rule.center[0].toFixed(3)},${rule.center[1].toFixed(3)}`
-    : '';
-  return `${rule.normalAxis}|${neg}|${pos}|${rule.requireFocus ?? ''}|${pier}`;
-}
+// Normals point out of the front. Wall-mounted objects and built-ins share
+// the wall's rule and moving plane. Freestanding furniture stays whole.
+const MOUNTED = [
+  [
+    [0, 1],
+    [
+      'lounge-reveal',
+      'lounge-shade',
+      'window-garden',
+      'dining-reveal',
+      'dining-shade',
+      'dining-green',
+      'dining-shelf',
+      'hall-wardrobe',
+      'cloak-north',
+      'cloak-clothes',
+    ],
+  ],
+  [
+    [1, 0],
+    ['living-garden', 'ac', 'study-plants', 'cloak-west'],
+  ],
+  [
+    [-1, 0],
+    [
+      'bedroom-curtains',
+      'sconce',
+      'kitchen-backsplash-return',
+      'kitchen-return',
+      'fridge',
+      'hall-shallow',
+    ],
+  ],
+  [
+    [0, -1],
+    [
+      'projector-screen',
+      'kitchen-backsplash-main',
+      'kitchen-light',
+      'study-upper',
+      'kitchen-upper-1',
+      'kitchen-upper-2',
+      'kitchen-upper-3',
+      'kitchen-upper-4',
+      'kitchen-upper-5',
+      'cloak-south',
+      'laundry-cabinet',
+      'washing-machine',
+      'dryer',
+    ],
+  ],
+] as const;
+const FREESTANDING_SCREENS = [
+  [[-1, 0], ['ensuite-screen']],
+  [
+    [0, 1],
+    ['bath-curtain-rod', 'main-curtain'],
+  ],
+] as const;
 
 export function buildWallCutIndex(model: ApartmentModel): WallCutIndex {
   const rules: WallCutRule[] = [];
-  const ruleIndexBySig = new Map<string, number>();
-  const addRule = (rule: WallCutRule): number => {
-    const sig = ruleSignature(rule);
-    const existing = ruleIndexBySig.get(sig);
-    if (existing !== undefined) return existing;
-    const index = rules.length;
-    rules.push(rule);
-    ruleIndexBySig.set(sig, index);
-    return index;
-  };
-
-  const wallEntries: { bounds: RectXZ; ruleIndex: number; rule: WallCutRule }[] = [];
-  const wallRuleByPartIndex = new Map<number, number>();
-  model.parts.forEach((part, index) => {
-    if (part.group !== 'walls') return;
-    const rule = classifyWallPart(part);
-    const ruleIndex = addRule(rule);
-    wallRuleByPartIndex.set(index, ruleIndex);
-    wallEntries.push({ bounds: partBoundsXZ(part), ruleIndex, rule });
-  });
-
-  const closestWallRuleIndex = (part: ModelPart): number => {
-    const bounds = partBoundsXZ(part);
-    let bestIndex = -1;
-    let bestDist = Infinity;
-    for (const entry of wallEntries) {
-      const dist = distanceBetweenRects(bounds, entry.bounds);
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestIndex = entry.ruleIndex;
-      }
-    }
-    return bestIndex;
-  };
-
   const partRuleIndex = new Int16Array(model.parts.length);
   partRuleIndex.fill(-1);
-
-  model.parts.forEach((part, index) => {
-    if (part.group === 'walls') {
-      partRuleIndex[index] = wallRuleByPartIndex.get(index) ?? -1;
-      return;
-    }
-    if (part.group === 'windows') {
-      partRuleIndex[index] = closestWallRuleIndex(part);
-      return;
-    }
-    if (part.group === 'doors') {
-      const spec = part.measurementId ? DOOR_SPECS[part.measurementId] : undefined;
-      if (spec) {
-        partRuleIndex[index] = addRule({
-          normalAxis: spec.normalAxis,
-          negSides: new Set(spec.negSides),
-          posSides: new Set(spec.posSides),
-          center: [part.pos[0], part.pos[2]],
-        });
-      } else {
-        partRuleIndex[index] = closestWallRuleIndex(part);
-      }
-      return;
-    }
-    if (part.group === 'furniture' && part.measurementId) {
-      const spec = FURNITURE_SPECS[part.measurementId];
-      if (spec) {
-        partRuleIndex[index] = addRule({
-          normalAxis: spec.normalAxis,
-          negSides: new Set(spec.negSides),
-          posSides: new Set(spec.posSides),
-          center: spec.center ?? [part.pos[0], part.pos[2]],
-          requireFocus: spec.requireFocus,
-        });
-      }
-    }
-  });
-
+  const wallRuleById = new Map<string, number>();
+  const ruleByObjectId = new Map<string, number>();
+  const objects = new Map<string, { bounds: RectXZ; indices: number[]; top: number }>();
   const preferredNormalByObjectId = new Map<string, readonly [number, number]>();
-  for (const [id, spec] of Object.entries(FURNITURE_SPECS)) {
-    preferredNormalByObjectId.set(id, spec.preferredNormal);
-  }
-
   const targetOriginById = new Map<string, readonly [number, number]>();
-  for (const target of model.measurements?.targets ?? []) {
+  for (const target of model.measurements?.targets ?? [])
     targetOriginById.set(target.id, [target.origin[0], target.origin[2]]);
+
+  // Visit each run from one end. Short square jambs join the established spans last.
+  const walls = model.parts.flatMap((part, i) =>
+    part.group === 'walls' ? [{ part, i, b: partBoundsXZ(part) }] : [],
+  );
+  const order = (b: RectXZ) =>
+    Math.max(span(b, 0), span(b, 1)) <= 0.26 ? Infinity : span(b, 0) > span(b, 1) ? b[0] : b[1];
+  walls.sort((a, b) => order(a.b) - order(b.b));
+  for (const { part, i, b } of walls) {
+    let run = rules.findIndex(
+      ({ bounds, axis }) =>
+        Math.abs(centre(bounds, axis) - centre(b, axis)) < 0.052 &&
+        span(b, axis) <= 0.26 &&
+        distanceBetweenRects(bounds, b) < 0.01,
+    );
+    if (run < 0) {
+      const axis = span(b, 1) > span(b, 0) ? 0 : 1;
+      run =
+        rules.push({
+          axis,
+          bounds: b,
+          exterior: outsideSign(b, axis),
+          top: model.metadata.ceilingHeight,
+        }) - 1;
+    } else {
+      rules[run]!.bounds = union(rules[run]!.bounds, b);
+    }
+    partRuleIndex[i] = run;
+    if (part.measurementId) wallRuleById.set(part.measurementId, run);
   }
-
-  return {
-    rules,
-    partRuleIndex,
-    preferredNormalByObjectId,
-    targetOriginById,
-  };
+  const wallCount = rules.length;
+  function nearest(b: RectXZ, axis?: 0 | 1) {
+    let nearest = -1,
+      distance = Infinity;
+    for (let i = 0; i < wallCount; i++) {
+      const rule = rules[i]!;
+      if (axis !== undefined && rule.axis !== axis) continue;
+      const dist = distanceBetweenRects(b, rule.bounds);
+      if (dist < distance) {
+        distance = dist;
+        nearest = i;
+      }
+    }
+    return nearest;
+  }
+  model.parts.forEach((part, i) => {
+    const id = part.measurementId;
+    if (part.group === 'windows' || part.group === 'doors') {
+      if (!id) {
+        partRuleIndex[i] = nearest(partBoundsXZ(part));
+        return;
+      }
+    } else if (part.group !== 'furniture' || !id) return;
+    const b = partBoundsXZ(part),
+      top = part.pos[1] + part.size[1] / 2;
+    const entry = objects.get(id);
+    if (entry) {
+      entry.bounds = union(entry.bounds, b);
+      entry.indices.push(i);
+      entry.top = Math.max(entry.top, top);
+    } else objects.set(id, { bounds: b, indices: [i], top });
+  });
+  function attach(id: string, rule: number) {
+    ruleByObjectId.set(id, rule);
+    for (const i of objects.get(id)?.indices ?? []) partRuleIndex[i] = rule;
+  }
+  for (const [id, object] of objects) {
+    const group = model.parts[object.indices[0]!]!.group;
+    if (group === 'windows' || group === 'doors') {
+      // The glazed entrance is freestanding. Its leaves must move with the frame.
+      if (id.startsWith('door-living-')) continue;
+      const axis =
+        id === 'door-ensuite' || id === 'door-entry-door-open'
+          ? 1
+          : id === 'door-balcony-door-open'
+            ? 0
+            : span(object.bounds, 1) > span(object.bounds, 0)
+              ? 0
+              : 1;
+      attach(id, nearest(object.bounds, axis));
+    }
+  }
+  const frame = objects.get('door-living-frame');
+  if (frame) {
+    const rule = rules.push({ axis: 1, bounds: frame.bounds, exterior: 0, top: frame.top }) - 1;
+    for (const id of ['door-living-frame', 'door-living-left', 'door-living-right'])
+      attach(id, rule);
+  }
+  for (const [wallId, normal, ids] of WET_WALL_ATTACHMENTS) {
+    const rule = wallRuleById.get(wallId);
+    if (rule === undefined) continue;
+    for (const id of ids) {
+      attach(id, rule);
+      preferredNormalByObjectId.set(id, normal);
+    }
+  }
+  for (const [normal, ids] of MOUNTED)
+    for (const id of ids) {
+      const obj = objects.get(id);
+      if (!obj) continue;
+      // A cabinet in a niche can touch parallel partitions on both sides.
+      // Measure from its back, not the entire footprint or the front edge.
+      const axis = normal[0] ? 0 : 1;
+      const x = centre(obj.bounds, 0) - (normal[0] * span(obj.bounds, 0)) / 2;
+      const z = centre(obj.bounds, 1) - (normal[1] * span(obj.bounds, 1)) / 2;
+      attach(id, nearest([x, z, x, z], axis));
+      preferredNormalByObjectId.set(id, normal);
+    }
+  for (const [normal, ids] of FREESTANDING_SCREENS)
+    for (const id of ids) {
+      const obj = objects.get(id);
+      if (!obj) continue;
+      const rule =
+        rules.push({ axis: normal[0] ? 0 : 1, bounds: obj.bounds, exterior: 0, top: obj.top }) - 1;
+      attach(id, rule);
+      preferredNormalByObjectId.set(id, normal);
+    }
+  return { rules, partRuleIndex, ruleByObjectId, preferredNormalByObjectId, targetOriginById };
 }
-
 function resolveFocusRoom(
   index: WallCutIndex,
   pose: AutoCutPose,
@@ -576,9 +412,35 @@ function resolveFocusRoom(
   return resolved;
 }
 
-function facesCamera(inwardDot: number, prevCut?: boolean): boolean {
-  if (prevCut === undefined) return inwardDot > ANGULAR_INITIAL;
-  return prevCut ? inwardDot > ANGULAR_RISE : inwardDot >= ANGULAR_DROP;
+// The orthographic sight line from the floor target reaches a wall only
+// before it rises above its top. Widen the centre ray to cover nearby objects.
+// Different enter/exit margins avoid toggles from tiny pans and grazing angles.
+function obstructs(
+  rule: WallCutRule,
+  pose: AutoCutPose,
+  dx: number,
+  dz: number,
+  wasCut: boolean | undefined,
+) {
+  const { axis, bounds, exterior } = rule;
+  const along = axis === 0 ? dx : dz;
+  if (exterior !== 0) {
+    return along * exterior > (wasCut ? 0.045 : 0.16);
+  }
+  if (Math.abs(along) < (wasCut ? 0.12 : 0.22)) return false;
+  const across = axis === 0 ? 1 : 0;
+  const padding = wasCut ? 0.27 : 0;
+  const halfWidth = 1.15; // metres. Zoom alone cannot hide another wall.
+  const delta = (centre(bounds, axis) - pose.aim[axis]) * Math.sign(along);
+  const halfThickness = span(bounds, axis) / 2;
+  if (delta < -halfThickness - padding) return false;
+  const reach = (rule.top - 0.35) / Math.tan(pose.elevation ?? 1.04);
+  const t = Math.max(0, (delta - halfThickness) / Math.abs(along));
+  if (t > reach + halfWidth * 0.65 + padding) return false;
+  const hit = pose.aim[across] + t * (axis === 0 ? dz : dx);
+  return (
+    hit >= bounds[across] - halfWidth - padding && hit <= bounds[across + 2]! + halfWidth + padding
+  );
 }
 
 export function evaluateAutoWallCut(
@@ -587,57 +449,29 @@ export function evaluateAutoWallCut(
   previous?: AutoCutState,
 ): AutoCutState {
   const focusRoom = resolveFocusRoom(index, pose, previous);
-  const len = Math.hypot(pose.camDir[0], pose.camDir[1]) || 1;
-  const dx = pose.camDir[0] / len;
-  const dz = pose.camDir[1] / len;
-  const [ax, az] = pose.aim;
-  const sameFocus = previous?.focusRoom === focusRoom;
-
-  const ruleCut: boolean[] = new Array(index.rules.length);
-  const bitChars: string[] = new Array(index.rules.length);
-
-  for (let i = 0; i < index.rules.length; i++) {
-    const rule = index.rules[i]!;
-    const prevCut = sameFocus ? previous.ruleCut[i] : undefined;
-    const dotPos = rule.normalAxis === 'x' ? dx : dz;
-    const dotNeg = -dotPos;
-
-    let cut: boolean;
-    if (rule.requireFocus && focusRoom !== rule.requireFocus) {
-      cut = true;
-    } else {
-      const negOut = rule.negSides.has('outside');
-      const posOut = rule.posSides.has('outside');
-      if (negOut !== posOut) {
-        const inwardDot = negOut ? dotPos : dotNeg;
-        cut = !facesCamera(inwardDot, prevCut);
-      } else if (rule.negSides.has(focusRoom) && rule.posSides.has(focusRoom)) {
-        const blockingAngle = Math.abs(dotNeg) > (prevCut ? 0.55 : 0.65);
-        const between = (rule.center[0] - ax) * dx + (rule.center[1] - az) * dz;
-        const inFront = between > (prevCut ? 0.18 : 0.28);
-        cut = blockingAngle && inFront;
-      } else if (rule.negSides.has(focusRoom)) {
-        cut = !facesCamera(dotNeg, prevCut);
-      } else if (rule.posSides.has(focusRoom)) {
-        cut = !facesCamera(dotPos, prevCut);
-      } else {
-        cut = true;
-      }
-    }
-    ruleCut[i] = cut;
-    bitChars[i] = cut ? '1' : '0';
+  const len = Math.hypot(...pose.camDir) || 1;
+  const dx = pose.camDir[0] / len,
+    dz = pose.camDir[1] / len;
+  const ruleCut = index.rules.map((rule, i) => obstructs(rule, pose, dx, dz, previous?.ruleCut[i]));
+  // When framing a high cabinet, the centre ray meets the floor behind its wall.
+  // Keep just that support standing while viewing the selected object's front.
+  if (pose.selectedObjectId) {
+    const normal = index.preferredNormalByObjectId.get(pose.selectedObjectId);
+    const host = index.ruleByObjectId.get(pose.selectedObjectId);
+    if (normal && host !== undefined && normal[0] * dx + normal[1] * dz > 0.2)
+      ruleCut[host] = false;
   }
-
-  const key = `${focusRoom}:${bitChars.join('')}`;
-  if (previous && previous.key === key) return previous;
-
+  // Focus is informational only. A badge change must never rebuild scene batches.
+  const key = ruleCut.map((cut) => (cut ? '1' : '0')).join('');
+  if (previous?.key === key)
+    return previous.focusRoom === focusRoom ? previous : { ...previous, focusRoom };
   return {
     key,
     focusRoom,
     ruleCut,
-    isPartCut(partIndex: number) {
-      const ruleIndex = index.partRuleIndex[partIndex] ?? -1;
-      return ruleIndex >= 0 ? !!ruleCut[ruleIndex] : false;
+    partRuleIndex: index.partRuleIndex,
+    isPartCut(i) {
+      return ruleCut[index.partRuleIndex[i] ?? -1] ?? false;
     },
   };
 }

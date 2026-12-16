@@ -1,53 +1,78 @@
 import type { ModelBuilder } from '../core/builder.ts';
 
-/** Wall-to-wall shower with sliding entry at the north end of the west partition. */
-export function walkInShower(
-  model: ModelBuilder,
-  name: string,
-  x: number,
-  z: number,
-  w: number,
-  d: number,
-) {
-  const { box, cylinder } = model;
-  box(`${name} tray`, x, z, w, d, 0.04, 'stone', 0.02);
-  box(`${name} tiled floor`, x + 0.025, z + 0.02, w - 0.05, d - 0.04, 0.012, 'tile', 0.06);
-  box(`${name} linear drain`, x + w - 0.085, z + 0.12, 0.035, d - 0.24, 0.006, 'dark', 0.073);
-  box(`${name} east wall tile`, x + w - 0.018, z, 0.018, d, 2.2, 'tile', 0.02);
-  for (const tileZ of [z + 0.58, z + 1.16]) {
-    box(`${name} wall grout`, x + w - 0.021, tileZ, 0.003, 0.004, 2.2, 'tilejoint', 0.02);
-  }
-  box(`${name} fixed glass`, x + 0.022, z + 0.7, 0.012, d - 0.72, 2.05, 'showerglass', 0.075);
-  box(`${name} sliding glass door`, x + 0.05, z + 0.02, 0.012, 0.72, 2.05, 'showerglass', 0.075);
-  for (const railBase of [0.065, 2.125]) {
-    box(`${name} sliding rail`, x + 0.015, z + 0.015, 0.055, d - 0.03, 0.022, 'dark', railBase);
-  }
-  for (const postZ of [z + 0.02, z + d - 0.04]) {
-    box(`${name} end post`, x + 0.022, postZ, 0.022, 0.02, 2.05, 'dark', 0.075);
-  }
-  box(`${name} door handle`, x + 0.018, z + 0.12, 0.024, 0.018, 0.28, 'dark', 0.84);
-  cylinder(`${name} riser`, x + w - 0.075, z + d * 0.6, 0.014, 1.12, 'dark', 1.01);
-  box(`${name} mixer`, x + w - 0.12, z + d * 0.6 - 0.1, 0.055, 0.2, 0.05, 'dark', 0.98);
-  box(`${name} rain arm`, x + w - 0.34, z + d * 0.6 - 0.014, 0.28, 0.028, 0.026, 'dark', 2.11);
-  cylinder(`${name} rain head`, x + w - 0.34, z + d * 0.6, 0.13, 0.025, 'dark', 2.085);
+// Fittings and vertical dimensions are visual estimates from renders 28–49.
+export function wallToilet(model: ModelBuilder, name: string, x: number, back: number) {
+  const { box, ellipsoid, cylinder } = model;
+  box(name + ' mount', x - 0.154, back - 0.24, 0.308, 0.24, 0.255, 'white', 0.164);
+  ellipsoid(name + ' bowl', x, back - 0.28, 0.35, 0.56, 0.305, 'white', 0.14);
+  box(name + ' seat', x - 0.174, back - 0.555, 0.348, 0.55, 0.036, 'white', 0.424);
+  box(name + ' lid', x - 0.174, back - 0.555, 0.348, 0.55, 0.022, 'porcelain', 0.464);
+  box(name + ' flush', x - 0.107, back - 0.022, 0.214, 0.014, 0.124, 'chrome', 0.892);
+  for (const side of [-1, 1])
+    box(
+      name + ' button',
+      x + side * 0.041 - 0.039,
+      back - 0.025,
+      0.078,
+      0.004,
+      0.051,
+      'kitchen_metal',
+      0.926,
+    );
+  name = name.replace(' WC', ' accessories');
+  const sx = x + 0.276;
+  box(name + ' holder', x - 0.305, back - 0.103, 0.013, 0.103, 0.016, 'chrome', 0.733);
+  box(name + ' paper roll', x - 0.298, back - 0.158, 0.106, 0.104, 0.104, 'white', 0.692);
+  box(name + ' paper tail', x - 0.297, back - 0.158, 0.104, 0.002, 0.085, 'white', 0.657);
+  cylinder(name + ' bidet spray', sx, back - 0.07, 0.015, 0.134, 'chrome', 0.689);
+  box(name + ' spray holder', sx - 0.018, back - 0.084, 0.036, 0.078, 0.023, 'chrome', 0.717);
+  box(name + ' hose', sx - 0.09, back - 0.083, 0.098, 0.046, 0.49, 'chrome', 0.208);
+  cylinder(name + ' brush', x - 0.274, back - 0.073, 0.041, 0.19, 'chrome', 0.026);
+  cylinder(name + ' brush handle', x - 0.274, back - 0.073, 0.007, 0.167, 'chrome', 0.216);
 }
 
-export function toilet(
+export function bottles(
   model: ModelBuilder,
   name: string,
   x: number,
   z: number,
-  options: { cistern?: boolean; width?: number; depth?: number } = {},
+  y: number,
+  alongZ = false,
 ) {
-  const { box, ellipsoid } = model;
-  const width = options.width ?? 0.37;
-  const depth = options.depth ?? 0.58;
-  if (options.cistern !== false)
-    box(`${name} cistern wall`, x - 0.3, z + 0.24, 0.6, 0.16, 1.1, 'white');
-  ellipsoid(`${name} bowl`, x, z, width, depth, 0.3, 'white', 0.16);
-  ellipsoid(`${name} seat`, x, z - 0.04, width * 0.95, depth * 0.81, 0.045, 'white', 0.44);
-  ellipsoid(`${name} opening`, x, z - 0.055, width * 0.66, depth * 0.57, 0.015, 'dark', 0.468);
-  box(`${name} flush`, x - 0.085, z + 0.228, 0.17, 0.016, 0.085, 'dark', 0.91);
+  for (let i = 0; i < 3; i++) {
+    const px = x + (alongZ ? 0 : i * 0.067),
+      pz = z + (alongZ ? i * 0.067 : 0);
+    const h = [0.127, 0.095, 0.15][i]!;
+    model.cylinder(name + ' bottle', px, pz, 0.028, h, i === 1 ? 'walnut' : 'porcelain', y);
+    model.cylinder(name + ' cap', px, pz, 0.015, 0.024, 'dark', y + h);
+    model.cylinder(
+      name + ' label',
+      px,
+      pz,
+      0.0285,
+      0.043,
+      i === 1 ? 'stone' : 'oak_light',
+      y + 0.027,
+    );
+  }
+}
+
+export function towelRail(model: ModelBuilder, name: string, x: number, z: number) {
+  for (const dx of [-0.048, 0.048]) {
+    model.cylinder(name + ' upright', x + dx, z, 0.016, 1.38, 'chrome', 0.53);
+    for (const y of [0.626, 1.735])
+      model.box(name + ' bracket', x + dx - 0.01, z, 0.02, 0.078, 0.019, 'chrome', y);
+  }
+  for (const y of [0.62, 1.73])
+    model.box(name + ' bar', x - 0.058, z - 0.016, 0.116, 0.032, 0.03, 'chrome', y);
+}
+
+export function spotRail(model: ModelBuilder, name: string, x: number, z: number, length: number) {
+  model.box(name + ' track', x, z - 0.009, length, 0.018, 0.016, 'dark', 2.674);
+  for (const t of [0.12, 0.5, 0.88]) {
+    model.cylinder(name + ' light', x + t * length, z, 0.029, 0.096, 'chrome', 2.578);
+    model.cylinder(name + ' lens', x + t * length, z, 0.025, 0.004, 'spot', 2.574);
+  }
 }
 
 /** Open bath with recessed floor, four sides and an overhanging rim. */
@@ -61,9 +86,10 @@ export function bathtub(
   h = 0.6,
 ) {
   const { box, cylinder } = model;
-  box(`${name} base`, x, z, w, d, 0.12, 'white', 0.04);
+  box(`${name} base`, x, z, w, d, 0.12, 'bath_flute', 0.04);
   box(`${name} back`, x, z, w, 0.075, h - 0.16, 'white', 0.16);
-  box(`${name} apron`, x, z + d - 0.075, w, 0.075, h - 0.16, 'white', 0.16);
+  box(`${name} inner front`, x, z + d - 0.075, w, 0.063, h - 0.16, 'white', 0.16);
+  box(`${name} apron`, x, z + d - 0.012, w, 0.012, h - 0.16, 'bath_flute', 0.16);
   for (const [suffix, sideX] of [
     ['left end', x],
     ['right end', x + w - 0.1],
@@ -85,26 +111,4 @@ export function bathtub(
   }
   cylinder(`${name} drain`, x + w - 0.28, z + d / 2, 0.026, 0.006, 'dark', 0.186);
   box(`${name} overflow`, x + w - 0.108, z + d / 2 - 0.055, 0.012, 0.11, 0.035, 'dark', h - 0.14);
-  cylinder(`${name} mixer`, x + w - 0.28, z + 0.04, 0.022, 0.16, 'dark', h + 0.015);
-  box(`${name} spout`, x + w - 0.298, z + 0.025, 0.036, 0.22, 0.025, 'dark', h + 0.15);
-  cylinder(`${name} spout outlet`, x + w - 0.28, z + 0.23, 0.021, 0.035, 'dark', h + 0.12);
-}
-
-export function basin(
-  model: ModelBuilder,
-  name: string,
-  x: number,
-  z: number,
-  w = 0.5,
-  d = 0.42,
-  base = 0.84,
-  rot = 0,
-) {
-  const { ellipsoid, cylinder, box, parts, rotateParts } = model;
-  const firstPart = parts.length;
-  ellipsoid(`${name} rim`, x, z, w, d, 0.095, 'white', base);
-  ellipsoid(`${name} bowl`, x, z - 0.016, w * 0.69, d * 0.64, 0.013, 'tile', base + 0.078);
-  cylinder(`${name} tap`, x, z + d * 0.44, 0.015, 0.19, 'dark', base);
-  box(`${name} spout`, x - 0.014, z + d * 0.18, 0.028, d * 0.29, 0.025, 'dark', base + 0.165);
-  rotateParts(firstPart, x, z, rot);
 }

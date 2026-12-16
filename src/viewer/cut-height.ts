@@ -15,8 +15,40 @@ export function normalizeCutHeight(value: number): number {
 export const effectiveCutHeight = (mode: ViewMode, value: number) =>
   mode === 'cut'
     ? normalizeCutHeight(value)
-    : mode === 'auto'
+    : mode === 'auto' || mode === 'low'
       ? AUTO_CUT_HEIGHT
       : DEFAULT_CUT_HEIGHT;
 
 export const formatCutHeight = (value: number) => value.toFixed(2).replace('.', ',');
+
+export const CLIPPED_GROUPS = new Set(['walls', 'windows', 'doors', 'furniture']);
+
+// These surfaces are encoded as furniture in the export but belong to the walls.
+const wallFinishes = new Set([
+  'main-west',
+  'main-north',
+  'main-east',
+  'ensuite-south',
+  'ensuite-west',
+  'ensuite-east',
+  'ensuite-north',
+  'ensuite-blocks',
+  'kitchen-backsplash-main',
+  'kitchen-backsplash-return',
+  'projector-screen',
+  'lounge-reveal',
+  'dining-reveal',
+  'lounge-shade',
+  'dining-shade',
+  'bedroom-curtains',
+]);
+export function isClipped(part: { group: string; measurementId?: string }, mode: ViewMode) {
+  if (mode === 'low')
+    return (
+      part.group === 'walls' ||
+      part.group === 'windows' ||
+      part.group === 'doors' ||
+      wallFinishes.has(part.measurementId ?? '')
+    );
+  return (mode === 'cut' || mode === 'top') && CLIPPED_GROUPS.has(part.group);
+}

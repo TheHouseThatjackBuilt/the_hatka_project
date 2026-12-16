@@ -88,9 +88,9 @@ test('furniture footprints and clearances match every audited printed dimension 
     [9340, item('Ensuite north wall').minZ - item('Hall wardrobe').maxZ],
     [9344, item('Hall wardrobe').depth],
     [9348, named('Ensuite north wall right').minX - named('Ensuite north wall left').maxX],
-    [9353, item('Ensuite bathtub').minX - item('Ensuite west wall').maxX],
-    [9357, item('Ensuite bathtub').width],
-    [9361, item('Ensuite bathtub').depth],
+    [9353, item('Ensuite shower tray').minX - item('Ensuite west wall').maxX],
+    [9357, item('Ensuite shower tray').width],
+    [9361, item('Ensuite shower tray').depth],
     [9366, named('Bedroom door lintel').depth],
     [9376, item('Hall console').minX - item('Cloakroom east wall').maxX],
     [9381, item('Cloakroom east wall').minX - named('West exterior').maxX],
@@ -131,10 +131,10 @@ test('furniture footprints and clearances match every audited printed dimension 
       named('Study partition with door lower').minZ - named('Study partition with door upper').maxZ,
     ],
     [9529, named('Bathroom 1 east wall lower').minZ - named('Bathroom 1 east wall upper').maxZ],
-    [9534, item('Bathroom 1 west double vanity').depth],
+    [9534, item('Bathroom 1 west vanity').depth],
     [9541, item('Bathroom 1 bathtub').depth],
-    [9545, item('Bathroom 1 west double vanity').width],
-    [9549, named('Bathroom 1 WC bowl').minX - item('Bathroom 1 west double vanity').maxX],
+    [9545, item('Bathroom 1 west vanity').width],
+    [9549, named('Bathroom 1 WC bowl').minX - item('Bathroom 1 west vanity').maxX],
     [
       9553,
       item('Bathroom 1 east wall').minX -
@@ -154,7 +154,7 @@ test('furniture footprints and clearances match every audited printed dimension 
     mm(value, reference.printedMm, reference.id);
   }
   mm(
-    item('Bathroom 1 west double vanity').minZ - item('Bathroom 1 bathtub').maxZ,
+    item('Bathroom 1 west vanity').minZ - item('Bathroom 1 bathtub').maxZ,
     155,
     'bath-to-vanity gap',
   );

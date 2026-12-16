@@ -296,6 +296,28 @@ export function buildWalls(model: ModelBuilder) {
     0,
     2.1,
   );
-  door('Ensuite door open', en.west + 0.04, en.north - 0.115, en.doorWidth - 0.08, -90);
+  // Closed oak leaf as viewed from the shower in renders 30/31, existing opening.
+  box(
+    'Ensuite door leaf',
+    en.west + 0.004,
+    en.north - 0.049,
+    en.doorWidth - 0.008,
+    0.04,
+    2.062,
+    'bath_timber',
+    0.034,
+    'doors',
+  );
+  box(
+    'Ensuite door lever',
+    en.west + en.doorWidth - 0.172,
+    en.north - 0.01,
+    0.119,
+    0.052,
+    0.021,
+    'door_metal',
+    1.02,
+    'doors',
+  );
   wall('Utility south nib', l.pierX, h.utilitySouthWall, en.westWall - l.pierX, en.partition);
 }

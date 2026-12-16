@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import type { ApartmentModel, ModelPart } from '../model/types.ts';
-import { AUTO_CUT_HEIGHT, DEFAULT_CUT_HEIGHT, UNCLIPPED_CUT_HEIGHT } from './cut-height.ts';
+import {
+  AUTO_CUT_HEIGHT,
+  DEFAULT_CUT_HEIGHT,
+  UNCLIPPED_CUT_HEIGHT,
+  isClipped,
+} from './cut-height.ts';
 import { createDoorGlassRelief } from './door-glass-relief.ts';
 import type { ViewMode } from './types.ts';
 import type { AutoCutState } from './wall-cut.ts';
 
 export const CUT_HEIGHT = DEFAULT_CUT_HEIGHT;
 
-export const CLIPPED_GROUPS = new Set(['walls', 'windows', 'doors', 'furniture']);
-
-export function isClipped(part: { group: string }, mode: ViewMode) {
-  return (mode === 'cut' || mode === 'top') && CLIPPED_GROUPS.has(part.group);
-}
-
+export { CLIPPED_GROUPS, isClipped } from './cut-height.ts';
 export function partEffectiveCut(
   part: ModelPart,
   index: number,
@@ -22,7 +22,7 @@ export function partEffectiveCut(
 ): number | undefined {
   if (mode === 'full') return undefined;
   if (mode === 'auto') return autoCut?.isPartCut(index) ? AUTO_CUT_HEIGHT : undefined;
-  return CLIPPED_GROUPS.has(part.group) ? cutHeight : undefined;
+  return isClipped(part, mode) ? cutHeight : undefined;
 }
 
 export interface SceneResources {
@@ -48,7 +48,19 @@ export function createSceneResources(model: ApartmentModel): SceneResources {
       // Viewer presentation only; exported material colors remain unchanged.
       color: key === 'wall' ? '#f2eee8' : color,
       opacity,
-      roughness: ['chrome', 'brass', 'butter', 'wine', 'porcelain', 'olive'].includes(key)
+      roughness: [
+        'chrome',
+        'brass',
+        'butter',
+        'wine',
+        'porcelain',
+        'olive',
+        'bath_mirror',
+        'bath_block',
+        'bath_flute',
+        'bath_square',
+        'bath_ivory',
+      ].includes(key)
         ? key === 'chrome'
           ? 0.16
           : 0.34

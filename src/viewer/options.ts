@@ -14,20 +14,23 @@ export const DEFAULT_VIEWER_OPTIONS: ViewerOptions = {
   kitchenHeight: DEFAULT_KITCHEN_COUNTER_HEIGHT,
 };
 
-export const PRIMARY_VIEW_MODES: { value: 'auto' | 'full' | 'top'; label: string }[] = [
+export const PRIMARY_VIEW_MODES: { value: 'auto' | 'low' | 'full' | 'top'; label: string }[] = [
   { value: 'auto', label: 'Авто' },
+  { value: 'low', label: 'Низкие' },
   { value: 'full', label: 'Полный' },
   { value: 'top', label: 'Сверху' },
 ];
 
 export const VIEW_MODES: { value: ViewMode; label: string }[] = [
   { value: 'auto', label: 'Автосрез стен' },
+  { value: 'low', label: 'Низкие стены' },
   { value: 'cut', label: '3D · разрез стен' },
   { value: 'full', label: '3D · стены 2,7 м' },
   { value: 'top', label: 'План сверху' },
 ];
 
 export const MODE_TEXT: Record<ViewMode, string> = {
+  low: 'Стены 0,30 м · мебель целиком',
   auto: 'Автосрез стен · потолки 2,70 м',
   cut: 'Потолки 2,70 м · разрез на 1,05 м',
   full: 'Стены 2,70 м · потолок скрыт',

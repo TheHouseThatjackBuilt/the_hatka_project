@@ -1,7 +1,7 @@
 import type { ApartmentModel, ModelPart } from '../model/types.ts';
 import type { MeasurementTarget } from '../model/measurement-types.ts';
 import { withKitchenHeight } from '../model/kitchen-height.ts';
-import { effectiveCutHeight } from './cut-height.ts';
+import { isClipped, effectiveCutHeight } from './cut-height.ts';
 import type { ViewerOptions } from './types.ts';
 
 // Explicit membership avoids guessing room boundaries from an object's centre.
@@ -116,8 +116,20 @@ export const ROOMS = [
     items: [
       'main-bath',
       'main-vanity',
-      'main-basin-north',
-      'main-basin-south',
+      'main-basin',
+      'main-cosmetics',
+      'main-accessories',
+      'main-mirror',
+      'main-sconces',
+      'main-storage',
+      'main-towel',
+      'main-taps',
+      'main-ledge',
+      'main-curtain',
+      'main-light',
+      'main-north',
+      'main-west',
+      'main-east',
       'main-toilet',
       'main-installation',
       'bath-curtain-rod',
@@ -126,7 +138,25 @@ export const ROOMS = [
   {
     id: 'ensuite',
     label: 'Малый санузел',
-    items: ['ensuite-bath', 'ensuite-toilet', 'ensuite-installation'],
+    items: [
+      'ensuite-shower',
+      'ensuite-accessories',
+      'ensuite-screen',
+      'ensuite-blocks',
+      'ensuite-fittings',
+      'ensuite-controls',
+      'ensuite-niches',
+      'ensuite-cupboard',
+      'ensuite-towel',
+      'ensuite-light',
+      'ensuite-west',
+      'ensuite-east',
+      'ensuite-south',
+      'ensuite-north',
+      'ensuite-floor',
+      'ensuite-toilet',
+      'ensuite-installation',
+    ],
   },
 ] as const;
 export type RoomId = (typeof ROOMS)[number]['id'];
@@ -197,7 +227,7 @@ export interface EditorState {
   focus?: { id: string };
 }
 export const initialEditor: EditorState = { active: false, selected: null, hidden: [], colors: {} };
-const woodKeys = ['light_oak', 'oak', 'oak_light', 'walnut', 'trim_oak'];
+const woodKeys = ['bath_timber', 'light_oak', 'oak', 'oak_light', 'walnut', 'trim_oak'];
 export function slotFor(id: string): FinishSlot | undefined {
   if (id === 'sofa') return { kind: 'fabric', materials: ['studyGraphite'] };
   if (id.startsWith('kitchen-backsplash-'))
@@ -230,6 +260,8 @@ export function slotFor(id: string): FinishSlot | undefined {
       'cloak-west',
       'cloak-south',
       'main-vanity',
+      'main-storage',
+      'ensuite-cupboard',
       'lounge-reveal',
       'dining-reveal',
     ].includes(id)
@@ -293,6 +325,8 @@ export function obstruction(item: EditorObject, options: ViewerOptions) {
   if (options.editor?.hidden.includes(item.id)) return 'Скрыт';
   if (!options.furnitureVisible) return 'Мебель выключена';
   if (options.mode === 'auto' || options.mode === 'full') return null;
+  if (options.mode === 'low' && item.parts.some((part) => !isClipped(part, options.mode)))
+    return null;
   const cut = effectiveCutHeight(options.mode, options.cutHeight);
   if (item.parts.every((p) => p.pos[1] - p.size[1] / 2 >= cut - 1e-7)) return 'Выше среза';
   return null;
@@ -304,7 +338,12 @@ export function focusObject(options: ViewerOptions, item: EditorObject): ViewerO
     options.mode === 'cut' && top > effectiveCutHeight(options.mode, options.cutHeight) + 1e-7;
   return {
     ...options,
-    mode: options.mode === 'top' ? 'auto' : options.mode,
+    mode:
+      options.mode === 'top'
+        ? 'auto'
+        : options.mode === 'low' && item.parts.every((part) => isClipped(part, 'low'))
+          ? 'full'
+          : options.mode,
     cutHeight: raise ? Math.min(2.7, Math.ceil(top * 20) / 20) : options.cutHeight,
     furnitureVisible: true,
     editor: {
