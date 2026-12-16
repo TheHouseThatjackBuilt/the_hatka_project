@@ -60,6 +60,7 @@ export function detailVisible(model: ApartmentModel, options: ViewerOptions) {
     !!target &&
     (options.mode === 'full' ||
       options.mode === 'auto' ||
+      options.mode === 'low' ||
       effectiveCutHeight(options.mode, options.cutHeight) >=
         target.origin[1] + target.size[1] / 2 - 1e-7)
   );

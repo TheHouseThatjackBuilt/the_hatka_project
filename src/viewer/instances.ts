@@ -4,14 +4,20 @@ import { isWorldVisible, PICK_LAYER } from './measurement-picking.ts';
 
 // The camera sees layer 0. Keep the individual meshes available to the raycaster,
 // fit and contact-shadow baker without drawing those meshes a second time.
-export function batchPrimitives(parent: Group, meshes: ApartmentMesh[], caps?: Mesh[]) {
+export function batchPrimitives(
+  parent: Group,
+  meshes: ApartmentMesh[],
+  caps?: Mesh[],
+  moving?: (index: number) => boolean,
+) {
   const groups = new Map<string, Mesh[]>();
   function collect(key: string, mesh: Mesh) {
     const members = groups.get(key);
     if (members) members.push(mesh);
     else groups.set(key, [mesh]);
   }
-  meshes.forEach((mesh) => {
+  meshes.forEach((mesh, i) => {
+    if (moving?.(i)) return;
     const part = mesh.userData;
     if (
       !isWorldVisible(mesh) ||
@@ -22,6 +28,9 @@ export function batchPrimitives(parent: Group, meshes: ApartmentMesh[], caps?: M
       part.mat === 'leaf' ||
       part.mat === 'leaf_dark' ||
       part.name === 'Dining vase spray' ||
+      part.name === 'Bath basin base' ||
+      part.name === 'Ensuite cupboard picture' ||
+      part.name === 'Ensuite fittings rain head' ||
       part.mat === 'green_tile' ||
       part.mat === 'projection' ||
       part.name === 'Coffee decor checkerboard' ||
@@ -43,7 +52,8 @@ export function batchPrimitives(parent: Group, meshes: ApartmentMesh[], caps?: M
       mesh,
     );
   });
-  caps?.forEach((mesh) => {
+  caps?.forEach((mesh, i) => {
+    if (moving?.(i)) return;
     if (isWorldVisible(mesh) && !Array.isArray(mesh.material) && !mesh.material.transparent)
       collect('cap/' + mesh.material.id, mesh);
   });

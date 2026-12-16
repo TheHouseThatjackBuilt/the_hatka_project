@@ -16,6 +16,55 @@ export function RoomLight({ options }: { options: ViewerOptions }) {
   const cinema = options.lighting === 'cinema';
   const fill = day ? 1.56 : cinema ? 0.25 : 0.43;
   const hidden = options.editor?.hidden ?? [];
+  // Keep the same eight light slots across room changes to reuse compiled programs.
+  const bath = options.interior.startsWith('bath-');
+  const shower = options.interior.startsWith('shower-');
+  if (bath || shower) {
+    const x = bath ? 0.92 : 5.843;
+    const z = bath ? 4.47 : 5.79;
+    const fixtures =
+      !hidden.includes(bath ? 'main-light' : 'ensuite-light') && options.furnitureVisible;
+    const sconces = bath && !hidden.includes('main-sconces') && options.furnitureVisible;
+    return (
+      <>
+        {[
+          [-0.37, -0.39],
+          [0.37, -0.39],
+          [-0.37, 0.39],
+          [0.37, 0.39],
+        ].map(([dx, dz], i) => (
+          <pointLight
+            key={i}
+            position={[x + dx!, 2.39, z + dz!]}
+            distance={3.55}
+            color="#ffe2ba"
+            intensity={fixtures ? (day ? 0.52 : 0.34) : 0}
+          />
+        ))}
+        {[-0.28, 0.28].map((dz) => (
+          <pointLight
+            key={dz}
+            position={[0.245, 2.14, 4.851 + dz]}
+            color="#ffd595"
+            distance={1.9}
+            intensity={sconces ? 0.19 : 0}
+          />
+        ))}
+        <pointLight
+          position={[x, 1.24, z]}
+          color="#fff1d9"
+          distance={2.85}
+          intensity={day ? 0.26 : 0.12}
+        />
+        <pointLight
+          position={[6.46, 1.62, 5.256]}
+          color="#fff9d8"
+          distance={1.65}
+          intensity={shower && day && !hidden.includes('ensuite-blocks') ? 0.32 : 0}
+        />
+      </>
+    );
+  }
   return (
     <React.Fragment>
       {[1.48, 4.36].map((x) => (

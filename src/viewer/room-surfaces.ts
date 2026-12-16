@@ -58,7 +58,94 @@ const calendar = `
     if(d.x>.12&&d.x<.88&&(line||upright))diffuseColor.rgb*=.05;
   }
 `;
+// World-space joints stay aligned on adjoining returns, even in instanced batches.
+function ceramic(width: number, height: number, ivory = false) {
+  return `
+ vec3 tileAxis=abs(cross(dFdx(vRoom),dFdy(vRoom)));
+ vec2 p=tileAxis.y>max(tileAxis.x,tileAxis.z)?vRoom.xz:vec2(tileAxis.x>tileAxis.z?vRoom.z:vRoom.x,vRoom.y);
+ vec2 grid=p/vec2(${width},${height});
+ vec2 edge=min(fract(grid),1.-fract(grid))*vec2(${width},${height});
+ vec2 aa=max(fwidth(p),vec2(.0001));
+ vec2 fill=smoothstep(vec2(.0014)-aa*.5,vec2(.0014)+aa*.5,edge);
+ float tile=roomHash(floor(grid));
+ float shine=.95+.11*tile+.045*roomNoise(p*64.);
+ float border=min(edge.x,edge.y);
+ float relief=.08*exp(-border*130.)-.14*exp(-border*510.);
+ float grout=mix(${ivory ? '0.41' : '0.47'},1.,fill.x*fill.y);
+ diffuseColor.rgb*=grout*(shine+relief)*(.72+.28*smoothstep(0.,.26,min(vRoom.y,2.7-vRoom.y)));
+`;
+}
 const patterns = {
+  // Small framed print above the ensuite cabinet, interpreted from view 36.
+  waterbird: `
+    vec2 pt=(vRoom.xy-vec2(5.154,2.387))/vec2(.213,.244);
+    vec3 ink=vec3(.012,.047,.038);
+    vec3 ivory=vec3(.96,.78,.51);
+    vec3 gold=vec3(.72,.278,.069);
+    float neck=.51+.076*sin((pt.y-.45)*14.);
+    if(pt.y>.32&&pt.y<.77&&abs(pt.x-neck)<.063) ink=ivory;
+    if(length((pt-vec2(.45,.766))*vec2(1.,1.17))<.104) ink=ivory;
+    if(length(pt-vec2(.403,.787))<.018) ink=vec3(.01);
+    if(pt.x<.367&&pt.x>.104&&abs(pt.y-.75-(pt.x-.367)*.22)<.14*(pt.x-.104))ink=gold;
+    if(pt.y>.055&&pt.y<.31&&abs(abs(pt.x-.528)-.07)<.011)ink=gold;
+    if(length((pt-vec2(.534,.346))*vec2(1.,1.75))<.308)ink=ivory;
+    if(length((pt-vec2(.614,.373))*vec2(1.,1.66))<.203)ink=vec3(.65,.432,.235);
+    diffuseColor.rgb=ink*(.86+.19*roomNoise(pt*65.));
+  `,
+  spray: `
+    vec2 jet=(vRoom.xz-vec2(6.148,6.191))/.019;
+    float holes=1.-smoothstep(.086,.145,length(fract(jet+.5)-.5));
+    diffuseColor.rgb*=1.-.9*holes*(1.-smoothstep(.23,.8,length(fwidth(jet))));
+    totalEmissiveRadiance+=vec3(.155,.14,.128)*(1.-holes);
+  `,
+  bath_porcelain: `
+ float bottom=smoothstep(.842,.858,vRoom.y);
+ float inner=smoothstep(.878,.981,vRoom.y);
+ float inset=smoothstep(.0,.052,min(.197-abs(vRoom.x-.262),.368-abs(vRoom.z-4.851)));
+ diffuseColor.rgb*=mix(.65,1.,bottom)*mix(.7+inner*.3,1.,inset);
+`,
+  bath_flute: ceramic(0.069, 0.42),
+  bath_square: ceramic(0.1, 0.1),
+  bath_ivory: ceramic(0.1, 0.1, true),
+  bath_timber: `
+ vec2 p=vec2(vRoom.x+vRoom.z,vRoom.y);
+ float u=p.x+.009*roomNoise(p*vec2(4.,1.6))+.002*sin(13.*p.y);
+ float grain=roomNoise(vec2(u*246.,p.y*3.));
+ float growth=roomNoise(vec2(u*40.,p.y*1.23));
+ diffuseColor.rgb*=.72+.47*growth+.31*(grain-.5)*(1.-smoothstep(.001,.01,fwidth(u)));
+`,
+  bath_stone: `
+ vec2 p=vec2(vRoom.x+vRoom.z,vRoom.y);
+ float variation=.09*roomNoise(p*7.)+.067*roomNoise(p*33.)+.11*roomNoise(p*327.);
+ diffuseColor.rgb*=.85+variation;
+`,
+  bath_block: `
+ vec2 uv=fract((vRoom.zy-vec2(5.0525,.1675))/.198);
+ float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
+ vec2 local=uv+floor(vRoom.zy/.198)*.62;
+ float ripple=roomNoise(local*7.+roomNoise(local*4.));
+ float glint=smoothstep(.62,.81,ripple)+.75*exp(-abs(edge-.08)*48.);
+ diffuseColor.rgb*=.6+1.1*ripple;
+ totalEmissiveRadiance+=vec3(.84,.94,.54)*(.021+.41*glint+.32*(1.-smoothstep(.05,.92,vRoom.y)));
+`,
+  bath_linen: `
+ float fold=.5+.5*cos((vRoom.x-1.412)*87.26+.6*sin(3.*vRoom.y));
+ diffuseColor.rgb*=(.65+.43*fold)*(.93+.12*roomNoise(vRoom.xy*250.));
+`,
+  bath_mirror: `
+ // Analytic reflection of the facing tiled wall and door, no additional render pass.
+ vec3 ray=normalize(vRoom-cameraPosition);
+ vec2 hit=vRoom.zy+ray.zy*1.80/max(.08,-ray.x);
+ float door=max(abs(hit.x-4.513)-.396,hit.y-2.43);
+ vec2 tile=abs(fract(hit/vec2(.069,.42))-.5);
+ vec3 wall=hit.y<1.17?vec3(.72,.61,.48):vec3(.178,.153,.067)*(1.-.37*smoothstep(.45,.5,max(tile.x,tile.y)));
+ vec3 reflected=mix(vec3(.72,.63,.50),wall,smoothstep(-.003,.003,door));
+ reflected*=.44+.55*smoothstep(.002,.018,abs(door));
+ if(hit.x>5.47)reflected=vec3(.38,.196,.08)*(.64+.5*roomNoise(hit*vec2(110.,2.)));
+ if(hit.x<3.35||hit.y>2.7)reflected*=.47;
+ diffuseColor.rgb=.83*reflected+.052;
+`,
+
   plaster,
   concrete,
   oak,
@@ -68,6 +155,21 @@ const patterns = {
   if(mod(floor(vRoom.x*34.)+floor(vRoom.z*34.),2.)<.5)diffuseColor.rgb*=.07;`,
 };
 function surface(kind: keyof typeof patterns) {
+  const softLight = kind.startsWith('bath_')
+    ? `
+  // Approximate indirect light and corner occlusion under the two ceiling tracks.
+  bool smallRoom=vRoom.x>4.;
+  vec3 at=vRoom-(smallRoom?vec3(5.017,0.,5.043):vec3(0.,0.,3.271));
+  vec3 dim=smallRoom?vec3(1.621,2.7,1.502):vec3(1.835,2.7,2.205);
+  vec3 nearFace=max(vec3(0.),min(at,dim-at));
+  float second=min(max(nearFace.x,nearFace.y),min(max(nearFace.x,nearFace.z),max(nearFace.y,nearFace.z)));
+  float edgeFade=.57+.43*smoothstep(0.,.38,second);
+  vec3 toLamp=vec3(at.x-.91,at.y-2.48,at.z-(smallRoom?.59:1.51));
+  float wash=exp(-1.65*dot(toLamp,toLamp));
+  float halo=smallRoom?0.:exp(-4.*pow(length((at-vec3(.08,2.16,1.57))*vec3(1.,1.,.68)),2.));
+  diffuseColor.rgb*=edgeFade*(.96+.72*wash+.88*halo);
+  `
+    : '';
   const onBeforeCompile: MeshStandardMaterial['onBeforeCompile'] = (shader) => {
     shader.vertexShader =
       'varying vec3 vRoom;\n' +
@@ -84,12 +186,23 @@ function surface(kind: keyof typeof patterns) {
       noise +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
-        '#include <color_fragment>\n' + patterns[kind],
+        '#include <color_fragment>\n' + patterns[kind] + softLight,
       );
   };
-  return { onBeforeCompile, customProgramCacheKey: () => 'room-v1-' + kind };
+  return { onBeforeCompile, customProgramCacheKey: () => 'room-v2-' + kind };
 }
 const hooks = {
+  waterbird: surface('waterbird'),
+  spray: surface('spray'),
+  bath_porcelain: surface('bath_porcelain'),
+  bath_flute: surface('bath_flute'),
+  bath_square: surface('bath_square'),
+  bath_ivory: surface('bath_ivory'),
+  bath_timber: surface('bath_timber'),
+  bath_stone: surface('bath_stone'),
+  bath_linen: surface('bath_linen'),
+  bath_block: surface('bath_block'),
+  bath_mirror: surface('bath_mirror'),
   plaster: surface('plaster'),
   concrete: surface('concrete'),
   oak: surface('oak'),
@@ -98,6 +211,11 @@ const hooks = {
   checker: surface('checker'),
 };
 export function roomSurface(part: ModelPart) {
+  if (part.name === 'Ensuite cupboard picture') return hooks.waterbird;
+  if (part.name === 'Ensuite fittings rain head') return hooks.spray;
+  if (part.name === 'Bath basin base') return hooks.bath_porcelain;
+  if (part.mat.startsWith('bath_') && part.mat in hooks)
+    return hooks[part.mat as keyof typeof hooks];
   if (part.mat === 'chrome') return polished;
   if (part.mat === 'wall') return hooks.plaster;
   if (part.group === 'ceiling') return hooks.concrete;

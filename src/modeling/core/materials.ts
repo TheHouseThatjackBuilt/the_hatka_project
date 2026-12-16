@@ -29,6 +29,15 @@ const MATERIALS = {
   kitchen_upper: ['Warm ivory kitchen fronts', '#eee9dc', 1],
   kitchen_stone: ['Light kitchen worktop', '#dfd8c4', 1],
   kitchen_metal: ['Kitchen metal hardware', '#a8aba5', 1],
+  // Render studies 28–49. Base colours survive export, joints and grain are viewer details.
+  bath_flute: ['Vertical olive ceramic', GREEN_TILE_COLOR, 1],
+  bath_square: ['Olive shower mosaic', GREEN_TILE_COLOR, 1],
+  bath_ivory: ['Ivory glazed squares', '#eee6da', 1],
+  bath_stone: ['Sand limestone', '#e4d7c4', 1],
+  bath_timber: ['Oiled oak', '#a97957', 1],
+  bath_block: ['Green cast glass', '#80956a', 1],
+  bath_mirror: ['Silvered glass', '#b9b8a9', 1],
+  bath_linen: ['Oatmeal curtain', '#d7c7b1', 1],
   green_tile: ['Shared olive glazed tile · render approximation', GREEN_TILE_COLOR, 1],
   kitchen_light: ['Warm under-cabinet strip', '#ffdc9a', 1],
   // Visual finishes from the twelve kitchen/living views, not product swatches.

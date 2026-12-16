@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from './components/ui/Button.tsx';
-import { SHOTS, type Lighting } from './viewer/interior.ts';
+import { Select } from './components/ui/Select.tsx';
+import {
+  INTERIORS,
+  interiorRoom,
+  stepView,
+  type InteriorView,
+  type Lighting,
+} from './viewer/interior.ts';
 import { RoomViews } from './components/RoomViews.tsx';
 import type { ViewerOptions, ViewMode } from './viewer/types.ts';
 import { ViewerToolbar } from './components/ViewerToolbar.tsx';
@@ -115,7 +122,10 @@ export function App() {
         ? {
             ...options,
             interior,
-            lighting,
+            lighting:
+              interiorRoom(interior).value !== 'front' && lighting === 'cinema'
+                ? 'evening'
+                : lighting,
             mode: 'full',
             measurementTool: 'off',
             furnitureVisible: true,
@@ -148,10 +158,7 @@ export function App() {
         (event.key === 'ArrowRight' || event.key === 'ArrowLeft') &&
         !(event.target instanceof Element && event.target.closest('input,[role="combobox"]'))
       ) {
-        const index = SHOTS.findIndex((shot) => shot.id === interior);
-        setInterior(
-          SHOTS[(index + SHOTS.length + (event.key === 'ArrowLeft' ? -1 : 1)) % SHOTS.length]!.id,
-        );
+        setInterior(stepView(interior, event.key === 'ArrowLeft' ? -1 : 1));
         return;
       }
       if (event.key === 'Escape' && interior) {
@@ -183,16 +190,26 @@ export function App() {
   return (
     <main id="apartment-view" className="hatka-theme" data-interior={interior}>
       <header className="page-header">
-        <h1>
-          Хатка <span>{interior ? '· Кухня-гостиная' : '· 3D-модель квартиры'}</span>
-        </h1>
+        {interior ? (
+          <Select
+            className="interior-room"
+            label="Комната"
+            options={INTERIORS}
+            value={interiorRoom(interior).value}
+            onValueChange={(id) => setInterior(id as InteriorView)}
+          />
+        ) : (
+          <h1>
+            Хатка <span>· 3D-модель квартиры</span>
+          </h1>
+        )}
         <div className="view-actions">
           <Button
             size="sm"
             disabled={disabled}
             onClick={() => setInterior(interior ? undefined : 'front')}
           >
-            {interior ? 'К квартире' : 'Кухня-гостиная'}
+            {interior ? 'К квартире' : 'Интерьеры'}
           </Button>
           {!interior && (
             <a
@@ -210,7 +227,7 @@ export function App() {
         <RoomViews
           view={interior}
           onView={setInterior}
-          lighting={lighting}
+          lighting={view.lighting ?? 'day'}
           onLighting={setLighting}
         />
       )}

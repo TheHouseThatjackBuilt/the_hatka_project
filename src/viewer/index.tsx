@@ -345,8 +345,12 @@ export function createViewer(
     // Avoid unmounting the reconciler inside its own commit or frame callback.
     queueMicrotask(dispose);
   }
+  let animatingCut = false;
   function syncAutoCut(rerender: boolean) {
-    if (disposed || options.mode !== 'auto' || options.interior) return;
+    if (disposed || options.mode !== 'auto' || options.interior) {
+      animatingCut = false;
+      return;
+    }
     const next = evaluateAutoWallCut(
       wallCutIndex,
       {
@@ -355,13 +359,18 @@ export function createViewer(
       },
       autoCut,
     );
-    if (next.key === autoCut.key) return;
+    const changed = next.key !== autoCut.key;
     const roomChanged = next.focusRoom !== autoCut.focusRoom;
     autoCut = next;
     if (roomChanged) onFocusRoomChange?.(CUT_ROOM_LABELS[autoCut.focusRoom]);
-    if (rerender) {
-      autoCutControllerRef.current?.applyAutoCut(autoCut);
-      invalidate();
+    if (rerender && (changed || animatingCut)) {
+      const animate = firstFrameRevealed && !motionPreference.matches;
+      animatingCut =
+        autoCutControllerRef.current?.applyAutoCut(
+          autoCut,
+          animate ? performance.now() : undefined,
+        ) ?? false;
+      if (animatingCut) invalidate();
     }
   }
   function notifyCommit() {

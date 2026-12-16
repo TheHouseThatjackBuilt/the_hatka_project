@@ -27,6 +27,7 @@ import {
 } from './wall-cut.ts';
 import { withKitchenHeight } from '../model/kitchen-height.ts';
 import { kitchenSurfaceShader } from './kitchen-surface.ts';
+import { WallMotion } from './wall-motion.ts';
 import { batchPrimitives } from './instances.ts';
 import { hiddenPart, partColor } from './editor.ts';
 import { detailVisible, upholstered } from './sofa.ts';
@@ -50,7 +51,7 @@ declare module 'react' {
 }
 
 export interface SceneAutoCutController {
-  applyAutoCut(next: AutoCutState): void;
+  applyAutoCut(next: AutoCutState, now?: number): boolean;
 }
 
 const EMPTY_CLIPPING_PLANES: THREE.Plane[] = [];
@@ -61,6 +62,9 @@ function computePartVisibility(
   hideFloorJoint: boolean,
   options: ViewerOptions,
 ): boolean {
+  // The continuous rounded vessel replaces its four export rim pieces indoors.
+  if (options.interior && (part.name === 'Bath basin lip' || part.name === 'Bath basin end'))
+    return false;
   return (
     !hiddenAboveCut &&
     !hideFloorJoint &&
@@ -166,9 +170,6 @@ function PartMesh({
     [setLed, part, options.editor?.hidden],
   );
   useLayoutEffect(() => {
-    applyLedForCut(partCut);
-  }, [applyLedForCut, partCut]);
-  useLayoutEffect(() => {
     if (!setLed) return;
     ledUpdaters.set(originalIndex, applyLedForCut);
     return () => {
@@ -179,7 +180,7 @@ function PartMesh({
   const clipped = partCut !== undefined && part.pos[1] + part.size[1] / 2 > partCut + 1e-7;
   const hiddenAboveCut =
     clipped &&
-    (options.mode === 'auto'
+    (options.mode === 'auto' || options.mode === 'low'
       ? part.group === 'furniture' || part.group === 'windows' || part.group === 'doors'
       : part.group === 'furniture') &&
     part.pos[1] - part.size[1] / 2 >= partCut - 1e-7;
@@ -191,6 +192,27 @@ function PartMesh({
         ? autoPlaneTuple
         : manualPlaneTuple
       : standingPlaneTuple;
+  const visible = computePartVisibility(part, hiddenAboveCut, hideFloorJoint, options);
+  useLayoutEffect(() => {
+    applyLedForCut(partCut);
+    // Auto moves meshes directly between React commits. On exit a prop may
+    // compare equal to the previous JSX value while the live mesh still differs.
+    const mesh = meshes[originalIndex];
+    if (!mesh || !clippable || options.mode === 'auto') return;
+    mesh.visible = visible;
+    if (!(showSofa && upholstered(part))) mesh.material.clippingPlanes = planeTuple;
+  }, [
+    applyLedForCut,
+    partCut,
+    options.mode,
+    visible,
+    clippable,
+    planeTuple,
+    meshes,
+    originalIndex,
+    showSofa,
+    part,
+  ]);
   const foliage =
     part.mat === 'leaf' || part.mat === 'leaf_dark' || part.name === 'Dining vase spray';
   const bulb = fixtureBrightness(part.mat, options.lighting);
@@ -227,7 +249,7 @@ function PartMesh({
         !['glass', 'showerglass', 'door_glass'].includes(part.mat)
       }
       receiveShadow
-      visible={computePartVisibility(part, hiddenAboveCut, hideFloorJoint, options)}
+      visible={visible}
       geometry={resources.geometries[part.shape]}
     >
       {options.interior && !clipped && interiorGeometry(part)}
@@ -351,6 +373,8 @@ export function ApartmentScene({
   const sunlightRef = useRef<THREE.DirectionalLight>(null);
   const targetRef = useRef<THREE.Group>(null);
   const instances = useRef<THREE.Group>(null);
+  const motion = useMemo(() => new WallMotion(), [model, options.mode]);
+  const moving = useCallback((i: number) => !!motion.planesFor(i), [motion]);
   const batchCleanupRef = useRef<(() => void) | null>(null);
   const ledUpdatersRef = useRef(new Map<number, (cut: number | undefined) => void>());
   const autoCapMeshesRef = useRef(new Map<number, THREE.Mesh>());
@@ -381,13 +405,15 @@ export function ApartmentScene({
     batchCleanupRef.current?.();
     batchCleanupRef.current = null;
     if (!instances.current) return;
-    const cleanup = batchPrimitives(instances.current, meshes, caps);
-    batchCleanupRef.current = cleanup;
+    batchCleanupRef.current = batchPrimitives(
+      instances.current,
+      meshes,
+      caps,
+      motion.active ? moving : undefined,
+    );
     return () => {
-      if (batchCleanupRef.current === cleanup) {
-        cleanup();
-        batchCleanupRef.current = null;
-      }
+      batchCleanupRef.current?.();
+      batchCleanupRef.current = null;
     };
   }, [
     allocated,
@@ -406,7 +432,7 @@ export function ApartmentScene({
   useLayoutEffect(() => {
     if (!autoCutControllerRef) return;
     autoCutControllerRef.current = {
-      applyAutoCut(next) {
+      applyAutoCut(next, now) {
         const current = latestSceneRef.current;
         if (
           current.options.mode !== 'auto' ||
@@ -414,12 +440,21 @@ export function ApartmentScene({
           !current.planeTuples ||
           current.allocated.model !== model
         ) {
-          return;
+          return false;
         }
+        const regroup = motion.update(
+          appliedAutoCutRef.current.active ?? activeAutoCut,
+          next,
+          model.metadata.ceilingHeight,
+          now,
+        );
         appliedAutoCutRef.current.active = next;
         for (let index = 0; index < current.presentation.parts.length; index++) {
           const part = current.presentation.parts[index]!;
-          const partCut = next.isPartCut(index) ? AUTO_CUT_HEIGHT : undefined;
+          const planes = motion.planesFor(index);
+          if (!regroup && !planes) continue;
+          const partCut =
+            planes?.[0]?.constant ?? (next.isPartCut(index) ? AUTO_CUT_HEIGHT : undefined);
           const clipped = partCut !== undefined && part.pos[1] + part.size[1] / 2 > partCut + 1e-7;
           const mesh = current.meshes[index];
           if (mesh) {
@@ -443,7 +478,7 @@ export function ApartmentScene({
               !Array.isArray(mesh.material)
             ) {
               mesh.material.clippingPlanes = clipped
-                ? current.planeTuples.auto
+                ? (planes ?? current.planeTuples.auto)
                 : current.planeTuples.standing;
             }
           }
@@ -454,6 +489,10 @@ export function ApartmentScene({
             const top = part.pos[1] + part.size[1] / 2;
             const activeCap =
               partCut !== undefined && bottom < partCut - 1e-7 && top > partCut + 1e-7;
+            if (activeCap && partCut !== undefined) {
+              capMesh.position.y = partCut - 0.002;
+              capMesh.userData.cutHeight = partCut;
+            }
             capMesh.visible =
               activeCap && (part.group !== 'furniture' || current.options.furnitureVisible);
             if (current.caps) {
@@ -462,24 +501,28 @@ export function ApartmentScene({
             }
           }
         }
-        batchCleanupRef.current?.();
-        batchCleanupRef.current = null;
-        if (instances.current) {
-          batchCleanupRef.current = batchPrimitives(
-            instances.current,
-            current.meshes,
-            current.caps,
-          );
+        if (regroup) {
+          batchCleanupRef.current?.();
+          batchCleanupRef.current = null;
+          if (instances.current) {
+            batchCleanupRef.current = batchPrimitives(
+              instances.current,
+              current.meshes,
+              current.caps,
+              motion.active ? moving : undefined,
+            );
+          }
         }
         if (sunlightRef.current) {
           sunlightRef.current.shadow.needsUpdate = true;
         }
+        return motion.active;
       },
     };
     return () => {
       autoCutControllerRef.current = null;
     };
-  }, [autoCutControllerRef, model]);
+  }, [autoCutControllerRef, model, motion, moving, activeAutoCut]);
   useLayoutEffect(() => {
     const light = sunlightRef.current;
     if (!light || !targetRef.current) return;
@@ -504,6 +547,7 @@ export function ApartmentScene({
   const { resources } = allocated;
   const tuples = planeTuples!;
   const { shadowMapSize } = PERFORMANCE_PROFILES[options.performanceProfile];
+  const wetRoom = options.interior?.startsWith('bath-') || options.interior?.startsWith('shower-');
   const evening = options.lighting === 'evening',
     cinema = options.lighting === 'cinema';
   const groups = new Map<string, number[]>();
@@ -515,7 +559,16 @@ export function ApartmentScene({
   return (
     <>
       <hemisphereLight
-        args={[cinema ? 0xb3c3ef : 0xdce8f5, 0xbca88b, cinema ? 0.34 : evening ? 0.7 : 1.25]}
+        args={
+          wetRoom
+            ? [
+                evening ? 0xffd6a1 : 0xfff5e8,
+                0xe8d2be,
+                (evening ? 1.34 : 2.16) *
+                  (PERFORMANCE_PROFILES[options.performanceProfile].localLights ? 0.69 : 1),
+              ]
+            : [cinema ? 0xb3c3ef : 0xdce8f5, 0xbca88b, cinema ? 0.34 : evening ? 0.7 : 1.25]
+        }
       />
       <RoomLight options={options} />
       <directionalLight
@@ -523,7 +576,19 @@ export function ApartmentScene({
         name="sunlight"
         ref={sunlightRef}
         position={[-4, 14, -5]}
-        intensity={cinema ? 0.18 : evening ? 0.42 : options.interior ? 1.86 : 2.8}
+        intensity={
+          wetRoom
+            ? evening
+              ? 0.12
+              : 0.43
+            : cinema
+              ? 0.18
+              : evening
+                ? 0.42
+                : options.interior
+                  ? 1.86
+                  : 2.8
+        }
         castShadow={shadowMapSize > 0}
         shadow-mapSize={[shadowMapSize || 1, shadowMapSize || 1]}
         shadow-camera-left={-11}
@@ -588,7 +653,7 @@ export function ApartmentScene({
           const autoCandidate =
             options.mode === 'auto' &&
             baseEligible &&
-            bottom < AUTO_CUT_HEIGHT - 1e-7 &&
+            (activeAutoCut?.partRuleIndex[index] ?? -1) >= 0 &&
             top > AUTO_CUT_HEIGHT + 1e-7;
           const activeCap =
             baseEligible &&
@@ -603,7 +668,7 @@ export function ApartmentScene({
           if (!capMaterial) throw new Error(`Unknown model material: ${part.mat}`);
           return (
             <mesh
-              key={tint ? 'painted-' + index : index}
+              key={`${options.mode === 'auto' ? 'auto' : 'fixed'}-${tint ? 'painted-' : ''}${index}`}
               ref={(mesh) => {
                 if (mesh && autoCandidate) autoCapMeshesRef.current.set(index, mesh);
                 else autoCapMeshesRef.current.delete(index);

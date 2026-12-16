@@ -7,7 +7,7 @@ import type { PerformanceProfile } from './performance.ts';
 import type { FloorSelection } from './flooring-options.ts';
 import type { KitchenCounterHeight } from '../model/kitchen-types.ts';
 
-export type ViewMode = 'auto' | 'cut' | 'full' | 'top';
+export type ViewMode = 'auto' | 'low' | 'cut' | 'full' | 'top';
 export type ViewerStatus = 'setup' | 'loading' | 'ready' | 'error';
 
 export interface ViewerOptions {

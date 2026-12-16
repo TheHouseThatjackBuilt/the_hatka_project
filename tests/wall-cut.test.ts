@@ -49,6 +49,8 @@ const partIndicesByMeasurementId = (id: string) => {
   return indices;
 };
 
+// Aim across the bathroom / kitchen partition to exercise both spans and their doorway.
+const southLiving = { ...DEFAULT_AUTO_CUT_POSE, aim: [3.04, 1.65] as const };
 const poseForAngle = (
   angle: number,
   aim: readonly [number, number] = DEFAULT_AUTO_CUT_POSE.aim,
@@ -176,6 +178,42 @@ test('room bounds, envelope check and wall-cut index classification are complete
   assert.equal(wallCutIndex.partRuleIndex[partIndexByName('Bed frame')], -1);
 });
 
+test('the hall wardrobe stays full when the aim crosses the cabinet but not its wall', () => {
+  const wall = partIndexByName('Kitchen and bedroom transverse wall');
+  const wardrobe = partIndicesByMeasurementId('hall-wardrobe');
+  for (const z of [4.2, 4.06, 3.92, 3.5, 3.16]) {
+    const cut = evaluateAutoWallCut(wallCutIndex, {
+      camDir: [-0.36, 0.933],
+      aim: [5.12, z],
+      zoom: 1.5,
+    });
+    assert.equal(cut.isPartCut(wall), z === 3.16);
+    for (const i of wardrobe)
+      assert.equal(cut.isPartCut(i), cut.isPartCut(wall), model.parts[i]!.name);
+  }
+});
+
+test('built-ins share the cut and motion of the wall behind their back panels', () => {
+  for (const [wall, ids] of [
+    ['Kitchen and bedroom transverse wall', ['hall-wardrobe']],
+    ['Hall storage east cheek', ['hall-shallow']],
+    ['Study partition with door lower', ['kitchen-return', 'fridge']],
+    ['Bathroom 1 south wall', ['cloak-north']],
+    ['Cloakroom north storage partition', ['cloak-clothes']],
+    ['West exterior', ['cloak-west']],
+    ['Entrance door wall left', ['cloak-south']],
+    ['Utility south nib', ['laundry-cabinet', 'dryer', 'washing-machine']],
+  ] as const) {
+    const host = wallCutIndex.partRuleIndex[partIndexByName(wall)]!;
+    assert.ok(host >= 0, wall);
+    for (const id of ids) {
+      for (const i of partIndicesByMeasurementId(id)) {
+        assert.equal(wallCutIndex.partRuleIndex[i], host, id);
+      }
+    }
+  }
+});
+
 test('360-degree rotation around living drops front walls and keeps opposite walls standing', () => {
   const westWall = partIndexByName('West exterior');
   const bathNorthWall = partIndexByName('Bathroom 1 north wall');
@@ -190,7 +228,7 @@ test('360-degree rotation around living drops front walls and keeps opposite wal
   };
 
   // South default (-0.2)
-  const south = evaluateAutoWallCut(wallCutIndex, DEFAULT_AUTO_CUT_POSE);
+  const south = evaluateAutoWallCut(wallCutIndex, southLiving);
   assert.equal(south.focusRoom, 'living');
   assert.equal(south.isPartCut(westWall), true);
   assert.equal(south.isPartCut(bathNorthWall), true);
@@ -226,7 +264,8 @@ test('360-degree rotation around living drops front walls and keeps opposite wal
   const northWest = evaluateAutoWallCut(wallCutIndex, poseForAngle((3 * Math.PI) / 4, [5.0, 1.5]));
   assert.equal(northWest.focusRoom, 'living');
   assert.equal(northWest.isPartCut(northWall0), true);
-  assert.equal(northWest.isPartCut(studyPartition), true);
+  // The diagonal sight line clears the study partition above its top.
+  assert.equal(northWest.isPartCut(studyPartition), false);
   assert.equal(northWest.isPartCut(eastStudyWall), true);
   assert.equal(northWest.isPartCut(westWall), false);
   assert.equal(northWest.isPartCut(transverseWall), false);
@@ -246,7 +285,7 @@ test('360-degree rotation around living drops front walls and keeps opposite wal
 test('ApartmentScene applies clippingPlanes, cutCaps, attached visibility and lights for autoCut', async (t) => {
   const meshes: ApartmentMesh[] = [];
   const caps: THREE.Mesh[] = [];
-  const southCut = evaluateAutoWallCut(wallCutIndex, DEFAULT_AUTO_CUT_POSE);
+  const southCut = evaluateAutoWallCut(wallCutIndex, southLiving);
   const northCut = evaluateAutoWallCut(wallCutIndex, poseForAngle(Math.PI, [5.0, 1.5]));
   const westCut = evaluateAutoWallCut(wallCutIndex, poseForAngle(-Math.PI / 2, [5.0, 1.5]));
   const eastCut = evaluateAutoWallCut(wallCutIndex, poseForAngle(Math.PI / 2, [5.0, 1.5]));
@@ -348,7 +387,8 @@ test('ApartmentScene applies clippingPlanes, cutCaps, attached visibility and li
   assertWallClipped('North exterior 0', true);
   assertWallClipped('Kitchen and bedroom transverse wall', false);
   assertWallClipped('Bathroom 1 north wall', false);
-  assertWallClipped('West exterior', true);
+  // At a grazing angle the west facade no longer blocks the view.
+  assertWallClipped('West exterior', false);
 
   for (const id of ['kitchen-upper-1', 'kitchen-backsplash-main', 'kitchen-light']) {
     assert.ok(
@@ -356,7 +396,8 @@ test('ApartmentScene applies clippingPlanes, cutCaps, attached visibility and li
       `Expected ${id} to be visible when its host wall stands (North)`,
     );
   }
-  for (const id of ['lounge-shade', 'dining-shelf', 'ac', 'living-garden']) {
+  for (const id of ['ac', 'living-garden']) assert.ok(meshesById(id).every((m) => m.visible));
+  for (const id of ['lounge-shade', 'dining-shelf']) {
     assert.ok(
       meshesById(id).every((m) => m.visible === false),
       `Expected ${id} to be hidden when its host wall drops (North)`,
@@ -403,7 +444,7 @@ test('autoCutControllerRef.applyAutoCut imperatively flips clipping, caps, visib
   const meshes: ApartmentMesh[] = [];
   const caps: THREE.Mesh[] = [];
   const autoCutControllerRef: { current: SceneAutoCutController | null } = { current: null };
-  const southCut = evaluateAutoWallCut(wallCutIndex, DEFAULT_AUTO_CUT_POSE);
+  const southCut = evaluateAutoWallCut(wallCutIndex, southLiving);
   const northCut = evaluateAutoWallCut(wallCutIndex, poseForAngle(Math.PI, [5.0, 1.5]));
 
   const renderer = await ReactThreeTestRenderer.create(
@@ -523,7 +564,7 @@ test('autoCutControllerRef.applyAutoCut imperatively flips clipping, caps, visib
 });
 
 test('angular and spatial hysteresis plus zoom-aware room focus transitions', () => {
-  // Angular hysteresis in [0.03, 0.13] preserves previous AutoCutState reference
+  // Grazing angles do not toggle wall visibility.
   const prevCutWest = evaluateAutoWallCut(wallCutIndex, poseForAngle(0, [5.0, 1.5]));
   const perturbedCut = evaluateAutoWallCut(
     wallCutIndex,
@@ -558,8 +599,7 @@ test('angular and spatial hysteresis plus zoom-aware room focus transitions', ()
   );
   assert.equal(outsideHysteresis.focusRoom, 'living');
 
-  // Overview zoom (zoom: 1) over hall focuses 'living' and cuts hall-wardrobe;
-  // zoomed-in (zoom: 1.5) over hall focuses 'hall' and lifts hall-wardrobe from South [0, 1]
+  // The label may change with zoom, but a wardrobe behind the target stays visible.
   const hallWardrobeIdx = partIndicesByMeasurementId('hall-wardrobe')[0]!;
   const hallOverview = evaluateAutoWallCut(wallCutIndex, {
     camDir: [0, 1],
@@ -567,13 +607,14 @@ test('angular and spatial hysteresis plus zoom-aware room focus transitions', ()
     zoom: 1,
   });
   assert.equal(hallOverview.focusRoom, 'living');
-  assert.equal(hallOverview.isPartCut(hallWardrobeIdx), true);
+  assert.equal(hallOverview.isPartCut(hallWardrobeIdx), false);
 
   const hallZoomed = evaluateAutoWallCut(wallCutIndex, {
     camDir: [0, 1],
     aim: [4.5, 4.2],
     zoom: 1.5,
   });
+  assert.deepEqual(hallOverview.ruleCut, hallZoomed.ruleCut);
   assert.equal(hallZoomed.focusRoom, 'hall');
   assert.equal(CUT_ROOM_LABELS[hallZoomed.focusRoom], 'Холл');
   assert.equal(hallZoomed.isPartCut(hallWardrobeIdx), false);
@@ -823,4 +864,162 @@ test('camera.fit evaluates auto-cut once per pose instead of per mesh', async (t
   controller.fit();
   assert.equal(poseCalls, 1);
   assert.equal(lookupCalls, meshes.length);
+});
+
+test('crossing a room boundary or zooming without a pan does not re-cut the apartment', () => {
+  const before = evaluateAutoWallCut(wallCutIndex, poseForAngle(0, [4.5, 3.15], 1.6));
+  const after = evaluateAutoWallCut(wallCutIndex, poseForAngle(0, [4.5, 3.4], 1.6), before);
+  assert.equal(before.focusRoom, 'living');
+  assert.equal(after.focusRoom, 'hall');
+  assert.equal(before.key, after.key);
+  assert.equal(after.ruleCut, before.ruleCut);
+  const zoomed = evaluateAutoWallCut(wallCutIndex, poseForAngle(0, [4.5, 3.4], 1.1), after);
+  assert.equal(zoomed.focusRoom, 'living');
+  assert.equal(after.key, zoomed.key);
+  const wall = partIndexByName('Kitchen and bedroom transverse wall');
+  assert.equal(before.isPartCut(wall), true);
+  const cleared = evaluateAutoWallCut(wallCutIndex, poseForAngle(0, [4.5, 3.77], 1.6), after);
+  assert.equal(cleared.isPartCut(wall), false);
+  assert.equal(cleared.isPartCut(partIndexByName('Bathroom 1 north wall')), false);
+});
+
+test('sight line clears an interior partition at high elevation and protects a framed cabinet', () => {
+  const wall = partIndexByName('Kitchen and bedroom transverse wall');
+  const low = evaluateAutoWallCut(wallCutIndex, {
+    ...poseForAngle(0, [4.5, 1.35]),
+    elevation: 0.55,
+  });
+  const high = evaluateAutoWallCut(
+    wallCutIndex,
+    { ...poseForAngle(0, [4.5, 1.35]), elevation: 1.43 },
+    low,
+  );
+  assert.equal(low.isPartCut(wall), true);
+  assert.equal(high.isPartCut(wall), false);
+  const pose = { ...poseForAngle(Math.PI, [3.69, 5.39], 4), elevation: 0.62 };
+  const behind = evaluateAutoWallCut(wallCutIndex, pose);
+  const framed = evaluateAutoWallCut(
+    wallCutIndex,
+    { ...pose, selectedObjectId: 'kitchen-upper-1' },
+    behind,
+  );
+  assert.equal(behind.isPartCut(wall), true);
+  assert.equal(framed.isPartCut(wall), false);
+  assert.equal(framed.ruleCut.filter((value, i) => value !== behind.ruleCut[i]).length, 1);
+  for (const i of partIndicesByMeasurementId('kitchen-upper-1'))
+    assert.equal(framed.isPartCut(i), false);
+});
+
+test('auto cut reverses from the current height, keeps caps aligned and settles without rebuilding on every frame', async (t) => {
+  const meshes: ApartmentMesh[] = [],
+    caps: THREE.Mesh[] = [];
+  const ref: { current: SceneAutoCutController | null } = { current: null };
+  const west = partIndexByName('West exterior');
+  const lining = partIndicesByMeasurementId('main-west').find((i) => model.parts[i]!.pos[1] > 1.2)!;
+  const standing = evaluateAutoWallCut(wallCutIndex, poseForAngle(Math.PI / 2));
+  const cut = evaluateAutoWallCut(wallCutIndex, poseForAngle(-Math.PI / 2));
+  const renderer = await ReactThreeTestRenderer.create(
+    React.createElement(ApartmentScene, {
+      model,
+      options: { ...DEFAULT_VIEWER_OPTIONS, mode: 'auto' },
+      meshes,
+      caps,
+      autoCut: standing,
+      autoCutControllerRef: ref,
+    }),
+  );
+  t.after(() => renderer.unmount());
+  const group = renderer.scene.findByProps({ name: 'opaque-instances' }).instance;
+  const apply = ref.current!.applyAutoCut;
+  assert.equal(apply(cut, 100), true);
+  const first = group.children[0]!;
+  assert.equal(apply(cut, 220), true);
+  assert.ok(group.children[0] === first);
+  const height = () => meshes[west]!.material.clippingPlanes![0]!.constant;
+  assert.ok(Math.abs(height() - 1.5) < 1e-6);
+  assert.equal(
+    meshes[lining]!.material.clippingPlanes![0],
+    meshes[west]!.material.clippingPlanes![0],
+  );
+  assert.ok(Math.abs(caps[west]!.position.y - (height() - 0.002)) < 1e-6);
+  assert.equal(caps[west]!.userData.cutHeight, height());
+  const midway = height();
+  assert.equal(apply(standing, 220), true);
+  assert.equal(height(), midway);
+  assert.equal(apply(standing, 340), true);
+  assert.ok(height() > midway && height() < 2.7);
+  assert.equal(apply(standing, 460), false);
+  assert.equal(height(), UNCLIPPED_CUT_HEIGHT);
+  assert.equal(caps[west], undefined);
+  assert.equal(apply(cut, 500), true);
+  assert.equal(apply(cut), false);
+  assert.equal(height(), AUTO_CUT_HEIGHT);
+  assert.equal(caps[west]!.userData.cutHeight, AUTO_CUT_HEIGHT);
+});
+
+test('low walls keep furniture whole and the manual cut independent', async (t) => {
+  const meshes: ApartmentMesh[] = [],
+    caps: THREE.Mesh[] = [];
+  const scene = (mode: 'low' | 'cut' | 'auto') =>
+    React.createElement(ApartmentScene, {
+      model,
+      meshes,
+      caps,
+      options: { ...DEFAULT_VIEWER_OPTIONS, mode, cutHeight: 0.95 },
+    });
+  const renderer = await ReactThreeTestRenderer.create(scene('low'));
+  t.after(() => renderer.unmount());
+  const wall = partIndexByName('West exterior');
+  const clip = (i: number) => meshes[i]!.material.clippingPlanes?.[0]?.constant;
+  assert.equal(clip(wall), 0.3);
+  assert.equal(caps[wall]!.userData.cutHeight, 0.3);
+  for (const id of ['fridge', 'hall-wardrobe', 'kitchen-upper-1', 'study-desk', 'main-vanity']) {
+    for (const i of partIndicesByMeasurementId(id)) {
+      assert.equal(meshes[i]!.visible, true, id);
+      assert.equal(clip(i), UNCLIPPED_CUT_HEIGHT, id);
+      assert.equal(caps[i], undefined);
+    }
+  }
+  assert.equal(clip(partIndicesByMeasurementId('main-west')[0]!), 0.3);
+  await renderer.update(scene('cut'));
+  assert.equal(clip(wall), 0.95);
+  assert.equal(meshes[partIndicesByMeasurementId('kitchen-upper-1')[0]!]!.visible, false);
+  await renderer.update(scene('low'));
+  assert.equal(clip(wall), 0.3);
+  assert.equal(meshes[partIndicesByMeasurementId('kitchen-upper-1')[0]!]!.visible, true);
+});
+
+test('leaving an animated cut restores the full facade and its attachments', async (t) => {
+  const meshes: ApartmentMesh[] = [],
+    caps: THREE.Mesh[] = [];
+  const ref: { current: SceneAutoCutController | null } = { current: null };
+  const standing = evaluateAutoWallCut(wallCutIndex, poseForAngle(Math.PI / 2));
+  const cut = evaluateAutoWallCut(wallCutIndex, poseForAngle(-Math.PI / 2));
+  const scene = (mode: 'auto' | 'full' | 'low') =>
+    React.createElement(ApartmentScene, {
+      model,
+      options: { ...DEFAULT_VIEWER_OPTIONS, mode },
+      meshes,
+      caps,
+      autoCut: standing,
+      autoCutControllerRef: ref,
+    });
+  const renderer = await ReactThreeTestRenderer.create(scene('auto'));
+  t.after(() => renderer.unmount());
+  const west = partIndexByName('West exterior'),
+    mirror = partIndicesByMeasurementId('main-mirror')[0]!;
+  const height = () => meshes[west]!.material.clippingPlanes![0]!.constant;
+  ref.current!.applyAutoCut(cut, 10);
+  ref.current!.applyAutoCut(cut, 155);
+  assert.ok(height() > 0.3 && height() < 1.2);
+  assert.equal(meshes[mirror]!.visible, false);
+  await renderer.update(scene('full'));
+  assert.equal(height(), UNCLIPPED_CUT_HEIGHT);
+  assert.equal(meshes[mirror]!.visible, true);
+  assert.equal(caps[west], undefined);
+  await renderer.update(scene('auto'));
+  ref.current!.applyAutoCut(cut);
+  await renderer.update(scene('low'));
+  assert.equal(height(), 0.3);
+  assert.equal(meshes[mirror]!.visible, true);
 });

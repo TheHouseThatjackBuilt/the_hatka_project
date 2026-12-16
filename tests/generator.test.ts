@@ -19,11 +19,14 @@ const baseline = parseApartmentModel(
 );
 const currentBaseline = parseApartmentModel(
   JSON.parse(
-    readFileSync(new URL('./fixtures/apartment-living-2026-12-14.json', import.meta.url), 'utf8'),
+    readFileSync(
+      new URL('./fixtures/apartment-bathrooms-2026-12-14.json', import.meta.url),
+      'utf8',
+    ),
   ),
 );
 
-test('generation matches the reviewed kitchen and living room fixture, materials and labels', () => {
+test('generation matches the reviewed bathroom fixture, materials and labels', () => {
   const model = parseApartmentModel(buildApartment());
   assert.equal(model.parts.length, currentBaseline.parts.length);
   assert.deepEqual(model, currentBaseline);

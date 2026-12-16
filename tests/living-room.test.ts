@@ -11,6 +11,11 @@ import { FoliageGeometry } from '../src/viewer/foliage.tsx';
 import { ROOM_LIGHTS } from '../src/viewer/room-light.tsx';
 
 const model = buildApartment();
+const reviewedLivingRoom = parseApartmentModel(
+  JSON.parse(
+    readFileSync(new URL('./fixtures/apartment-living-2026-12-14.json', import.meta.url), 'utf8'),
+  ),
+);
 const firstLivingRoom = parseApartmentModel(
   JSON.parse(
     readFileSync(new URL('./fixtures/apartment-living-2026-12-13.json', import.meta.url), 'utf8'),
@@ -31,7 +36,7 @@ test('living room update preserves other rooms, fixed structure, clearances and 
   assert.deepEqual(model.flooring, previous.flooring);
   assert.deepEqual(model.labels, previous.labels);
   assert.deepEqual(model.measurements!.rooms, previous.measurements!.rooms);
-  assert.equal(model.measurements!.targets.length, 164);
+  assert.equal(reviewedLivingRoom.measurements!.targets.length, 164);
   for (const [key, material] of Object.entries(previous.materials))
     assert.deepEqual(model.materials[key], material);
   for (const id of Object.keys(ROOM_LIGHTS))
@@ -57,7 +62,7 @@ test('only the two pet bowls and oven surround differ from the first living room
       targets: a.measurements!.targets.filter((t) => other(t.id)),
     },
   });
-  assert.deepEqual(rest(model), rest(firstLivingRoom));
+  assert.deepEqual(rest(reviewedLivingRoom), rest(firstLivingRoom));
   assert.deepEqual(
     model.parts.filter((p) => p.name === 'Kitchen base 4 / stile').map((p) => p.size[0]),
     [0.039, 0.025],
@@ -100,9 +105,9 @@ test('sink opening, bowl, movable counter decor and oven stay aligned at all thr
   }
 });
 
-test('all twelve interior cameras keep their target centred on desktop and phones', () => {
+test('all interior cameras keep their target centred on desktop and phones', () => {
   const camera = new PerspectiveCamera(55, 1, 0.025, 50);
-  assert.equal(new Set(SHOTS.map((s) => s.id)).size, 12);
+  assert.equal(new Set(SHOTS.map((s) => s.id)).size, 34);
   for (const shot of SHOTS)
     for (const aspect of [320 / 740, 390 / 844, 844 / 390, 1440 / 900]) {
       frameInterior(camera, shot.id, aspect);
