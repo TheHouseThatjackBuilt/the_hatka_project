@@ -82,3 +82,23 @@ test('OBJ imports all non-ceiling parts in world space, including a rotated prim
     child.material.dispose();
   });
 });
+
+test('GLB JSON chunk rounds floats to 12 decimal places for cross-platform determinism', () => {
+  const glb = serializeGlb(buildApartment());
+  const jsonLength = new DataView(glb.buffer, glb.byteOffset, glb.byteLength).getUint32(12, true);
+  const doc: unknown = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + jsonLength)));
+  function assertRounded(value: unknown): void {
+    if (typeof value === 'number') {
+      assert.equal(value, Number(value.toFixed(12)));
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) assertRounded(item);
+      return;
+    }
+    if (value && typeof value === 'object') {
+      for (const item of Object.values(value)) assertRounded(item);
+    }
+  }
+  assertRounded(doc);
+});

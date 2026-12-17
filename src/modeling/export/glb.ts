@@ -37,6 +37,9 @@ const GROUPS: ModelGroup[] = [
   'ceiling',
 ];
 const align4 = (length: number) => Math.ceil(length / 4) * 4;
+// Match 12-digit canonical GLB JSON precision so OS libm pow/trig ULP differences
+// (e.g. Windows UCRT vs Linux glibc on sRGB gamma) cannot desynchronize apartment.glb.
+const roundJsonFloat = (value: number) => Number(value.toFixed(12)) + 0;
 
 /** Serializes model data without a renderer, DOM, Node Buffer or filesystem. */
 export function serializeGlb(model: ApartmentModel): Uint8Array<ArrayBuffer> {
@@ -71,10 +74,10 @@ export function serializeGlb(model: ApartmentModel): Uint8Array<ArrayBuffer> {
     bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: buffer.byteLength, target });
     if (bounds) {
       result.min = [0, 1, 2].map((axis) =>
-        Math.min(...values.filter((_, index) => index % 3 === axis)),
+        roundJsonFloat(Math.min(...values.filter((_, index) => index % 3 === axis))),
       );
       result.max = [0, 1, 2].map((axis) =>
-        Math.max(...values.filter((_, index) => index % 3 === axis)),
+        roundJsonFloat(Math.max(...values.filter((_, index) => index % 3 === axis))),
       );
     }
     accessors.push(result);
@@ -95,7 +98,7 @@ export function serializeGlb(model: ApartmentModel): Uint8Array<ArrayBuffer> {
     materialIds.set(key, index);
     const rgb = [1, 3, 5]
       .map((i) => Number.parseInt(color.slice(i, i + 2), 16) / 255)
-      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      .map((c) => roundJsonFloat(c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
     return {
       name,
       pbrMetallicRoughness: {
@@ -139,7 +142,7 @@ export function serializeGlb(model: ApartmentModel): Uint8Array<ArrayBuffer> {
       mesh: meshIds.get(`${part.shape}/${part.mat}`)!,
       translation: [...part.pos],
       scale: [...part.size],
-      rotation: [0, Math.sin(halfAngle), 0, Math.cos(halfAngle)],
+      rotation: [0, roundJsonFloat(Math.sin(halfAngle)), 0, roundJsonFloat(Math.cos(halfAngle))],
       extras: { category: part.group },
     });
   }
