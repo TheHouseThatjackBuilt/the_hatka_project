@@ -41,10 +41,12 @@ HTTP-сервера. Для публикации на статическом х�
 ### GitHub Pages
 
 В репозитории уже есть workflow `.github/workflows/deploy-pages.yml`: он запускает
-тесты, проверяет актуальность экспортов, собирает проект и публикует `dist/`
-после каждого push в ветку `main`. Один раз включите
-`Settings → Pages → Build and deployment → Source: GitHub Actions`. После этого
-адрес опубликованного сайта появится в окружении `github-pages` у workflow.
+тесты, проверяет актуальность экспортов, собирает проект и публикует сайт
+после каждого push в `main` или `feature/render-stage-1` (а также вручную через
+`workflow_dispatch`). Ветка `main` публикуется в корень сайта, а
+`feature/render-stage-1` — в подкаталог `/preview/`. Один раз включите
+`Settings → Pages → Build and deployment → Source: GitHub Actions` и разрешите
+деплой для `feature/render-stage-1` в `Settings → Environments → github-pages`.
 
 ## Структура
 

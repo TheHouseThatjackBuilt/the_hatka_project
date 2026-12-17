@@ -34,7 +34,8 @@ Node 24.x для разработки и CI. [Версии и команды](..
 `.gitattributes` закрепляет LF. На Node 22.23.2 ранее воспроизводилось расхождение GLB при проверке. Используй Node 24.x.
 Значение `base: './'` в Vite позволяет размещение
 в подкаталоге. [GitHub Pages](../../.github/workflows/deploy-pages.yml) запускает
-тесты и сборку при push в `main` или ручном запуске workflow.
+тесты и сборку при push в `main` и `feature/render-stage-1` (или вручную),
+публикуя `main` в корень сайта и `feature/render-stage-1` в `/preview/`.
 
 [История проверок](validation-history.md) относится к конкретным запускам.
 Основания миграций описаны в планах [TypeScript](../../docs/typescript-migration-plan.md)

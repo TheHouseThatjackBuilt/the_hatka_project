@@ -2,7 +2,9 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - feature/render-stage-1
   workflow_dispatch:
 
 permissions:
@@ -17,24 +19,83 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      preview: ${{ steps.preview-branch.outputs.exists }}
     steps:
-      - name: Checkout
+      - name: Checkout main
         uses: actions/checkout@v5
+        with:
+          ref: main
+          path: main
+
+      - name: Check preview branch
+        id: preview-branch
+        working-directory: main
+        run: |
+          set +e
+          git ls-remote --exit-code --heads origin refs/heads/feature/render-stage-1 >/dev/null
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif [ "$status" -eq 2 ]; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            exit "$status"
+          fi
+
+      - name: Checkout feature/render-stage-1
+        if: steps.preview-branch.outputs.exists == 'true'
+        uses: actions/checkout@v5
+        with:
+          ref: feature/render-stage-1
+          path: preview
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: '**/package-lock.json'
 
-      - name: Install dependencies
+      - name: Install dependencies (main)
+        working-directory: main
         run: npm ci
 
-      - name: Test model and viewer
+      - name: Test model and viewer (main)
+        working-directory: main
         run: npm test
 
-      - name: Build
+      - name: Build (main)
+        working-directory: main
         run: npm run build
+
+      - name: Install dependencies (preview)
+        if: steps.preview-branch.outputs.exists == 'true'
+        working-directory: preview
+        run: npm ci
+
+      - name: Test model and viewer (preview)
+        if: steps.preview-branch.outputs.exists == 'true'
+        working-directory: preview
+        run: npm test
+
+      - name: Build (preview)
+        if: steps.preview-branch.outputs.exists == 'true'
+        working-directory: preview
+        run: npm run build
+
+      - name: Assemble Pages site
+        env:
+          HAS_PREVIEW: ${{ steps.preview-branch.outputs.exists }}
+        run: |
+          mkdir -p site
+          cp -a main/dist/. site/
+          if [ "$HAS_PREVIEW" = "true" ]; then
+            rm -rf site/preview
+            mkdir -p site/preview
+            cp -a preview/dist/. site/preview/
+          fi
 
       - name: Configure Pages
         uses: actions/configure-pages@v6
@@ -42,7 +103,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: site
 
   deploy:
     environment:
@@ -54,3 +115,17 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Write deployment summary
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          HAS_PREVIEW: ${{ needs.build.outputs.preview }}
+        run: |
+          base_url="${PAGE_URL%/}"
+          {
+            echo "### GitHub Pages"
+            echo "- **main:** ${base_url}/"
+            if [ "$HAS_PREVIEW" = "true" ]; then
+              echo "- **feature/render-stage-1:** ${base_url}/preview/"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
